@@ -41,6 +41,9 @@
     - sts-client-grants
     - sts-assume-role
     - sts-dex
+    - sts-web-identity
+    - sts-keycloak
+    - sts-wso2
     - security
     - multi-tenancy
 
