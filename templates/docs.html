@@ -1,0 +1,17 @@
+{% extends "left-aside.html" %}
+
+{% block breadcrumbs %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+    <ul class="breadcrumb-list">
+        <li class="breadcrumb-item breadcrumb-current" aria-current="page">Documentation</li>
+    </ul>
+</nav>
+{% endblock breadcrumbs %}
+
+{% block main_content %}
+{{ section.content | safe }}
+{% endblock main_content %}
+
+{% block related_content %}
+{{< docs_nav_sections current="" open="" />}}
+{% endblock related_content %}

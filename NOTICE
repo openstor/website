@@ -1,0 +1,15 @@
+OpenStor Website
+Copyright 2025-2026 The OpenStor Authors
+
+Site templates, styles, and static assets in this repository are adapted from
+the valkey.io website (https://github.com/valkey-io/valkey-io.github.io),
+licensed under the BSD 3-Clause License. The original copyright and license
+text is retained in LICENSE-valkey-website.
+
+Documentation content under content/topics/ is migrated from the OpenStor
+repositories:
+- content derived from https://github.com/openstor/openstor is Apache-2.0.
+- content derived from https://github.com/openstor/migrator retains the
+  upstream GNU AGPL-3.0 license and provenance described in that repository.
+- content derived from OpenStor Charts and project README material is
+  Apache-2.0.

@@ -1,0 +1,96 @@
+- id: get-started
+  title: Get started
+  topics:
+    - docker
+    - config
+    - tls
+    - cli-sdk
+
+- id: deploy
+  title: Deploy
+  topics:
+    - kubernetes
+    - charts
+    - orchestration
+    - docker-compose
+    - docker-swarm
+    - kernel-tuning
+    - chroot
+    - veeam
+
+- id: storage
+  title: Storage
+  topics:
+    - erasure
+    - erasure-storage-class
+    - distributed
+    - distributed-sizing
+    - compression
+
+- id: migrate
+  title: Migrate
+  topics:
+    - migrator
+
+- id: identity
+  title: Identity and security
+  topics:
+    - multi-user
+    - admin
+    - sts
+    - sts-client-grants
+    - sts-assume-role
+    - sts-dex
+    - security
+    - multi-tenancy
+
+- id: bucket-features
+  title: Bucket features
+  topics:
+    - versioning
+    - lifecycle
+    - replication
+    - notifications
+    - retention
+    - quota
+
+- id: operations
+  title: Operations
+  topics:
+    - metrics
+    - prometheus
+    - prometheus-list
+    - healthcheck
+    - logging
+    - debugging
+    - throttle
+    - limits
+
+- id: zh-cn
+  title: 简体中文
+  topics:
+    - zh-cn
+    - zh-cn-docker
+    - zh-cn-config
+    - zh-cn-tls
+    - zh-cn-kubernetes
+    - zh-cn-erasure
+    - zh-cn-erasure-storage-class
+    - zh-cn-distributed
+    - zh-cn-compression
+    - zh-cn-orchestration
+    - zh-cn-orchestration-docker-compose
+    - zh-cn-orchestration-docker-swarm
+    - zh-cn-deployment-kernel-tuning
+    - zh-cn-chroot
+    - zh-cn-multi-tenancy
+    - zh-cn-bucket-versioning
+    - zh-cn-bucket-lifecycle
+    - zh-cn-bucket-replication
+    - zh-cn-bucket-notifications
+    - zh-cn-bucket-retention
+    - zh-cn-bucket-quota
+    - zh-cn-debugging
+    - zh-cn-throttle
+    - zh-cn-openstor-limits
+    - zh-cn-releasing

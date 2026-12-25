@@ -1,0 +1,79 @@
+{#
+    Documentation menu and pager built from _data/nav.yml.
+    nav.yml is a list of sections:
+      - id: getting-started
+        title: Get started
+        topics:
+          - docker
+          - config
+#}
+
+{% component docs_nav_sections(current, open) %}
+{%- set nav = load_data(path="_data/nav.yml", format="yaml") -%}
+<nav class="docs-menu">
+    <h2 class="docs-menu-title">Documentation</h2>
+    <ul class="docs-menu-sections">
+    {%- for section in nav %}
+        <li>
+            <details{% if section.id == open %} open{% endif %}>
+                <summary>{{ section.title }}</summary>
+                <ul>
+                    {%- for slug in section.topics %}
+                    {%- set topic = get_page(path="topics/" ~ slug ~ ".md") %}
+                    <li>
+                        <a href="{{ topic.permalink }}"
+                           {%- if slug == current %} class="docs-menu-current" aria-current="page"{% endif %}>
+                            {{ topic.title }}
+                        </a>
+                    </li>
+                    {%- endfor %}
+                </ul>
+            </details>
+        </li>
+    {%- endfor %}
+    </ul>
+</nav>
+{% endcomponent docs_nav_sections %}
+
+{#- Find the section id and title for a topic slug, rendered as JSON. -#}
+{% component docs_topic_location(slug) %}
+{%- set nav = load_data(path="_data/nav.yml", format="yaml") -%}
+{%- set result = {"section": "", "title": "", "order": 0} -%}
+{%- for section in nav -%}
+    {%- if slug in section.topics -%}
+        {%- set_global result = {"section": section.id, "title": section.title} -%}
+    {%- endif -%}
+{%- endfor -%}
+{{ result | json_encode | safe }}
+{% endcomponent docs_topic_location %}
+
+{#- Previous and next links in documentation menu order. -#}
+{% component docs_pager(current) %}
+{%- set nav = load_data(path="_data/nav.yml", format="yaml") -%}
+{%- set_global order = [] -%}
+{%- for section in nav -%}
+    {%- set_global order = [...order, ...section.topics] -%}
+{%- endfor -%}
+{%- set at = [i for i in range(end=order | length) if order[i] == current] -%}
+{%- set i = at | first if at else -1 -%}
+{%- set prev = order[i - 1] if i > 0 else "" -%}
+{%- set next = order[i + 1] if i >= 0 and i + 1 < order | length else "" -%}
+{%- if prev or next %}
+<nav class="docs-pager" aria-label="Previous and next topics">
+    {%- if prev %}
+    {%- set prev_page = get_page(path="topics/" ~ prev ~ ".md") %}
+    <a class="docs-pager-prev" href="{{ prev_page.permalink }}" rel="prev">
+        <span class="docs-pager-label">Previous</span>
+        <span class="docs-pager-title">{{ prev_page.title }}</span>
+    </a>
+    {%- endif %}
+    {%- if next %}
+    {%- set next_page = get_page(path="topics/" ~ next ~ ".md") %}
+    <a class="docs-pager-next" href="{{ next_page.permalink }}" rel="next">
+        <span class="docs-pager-label">Next</span>
+        <span class="docs-pager-title">{{ next_page.title }}</span>
+    </a>
+    {%- endif %}
+</nav>
+{%- endif %}
+{% endcomponent docs_pager %}

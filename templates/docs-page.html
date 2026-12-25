@@ -1,0 +1,44 @@
+{% extends "left-aside.html" %}
+
+{%- block head -%}
+{% set location_json %}{{< docs_topic_location slug={page.slug} />}}{% endset %}
+{% set location = load_data(literal=location_json, format="json") %}
+{% set section_title = location.title %}
+{% set section_id = location.section %}
+{% set search_breadcrumb = "Documentation" %}
+{% if section_title %}{% set search_breadcrumb = search_breadcrumb ~ " › " ~ section_title %}{% endif %}
+{%- endblock head -%}
+
+{% block breadcrumbs %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+    <ul class="breadcrumb-list">
+        <li class="breadcrumb-item">
+            <a href="/topics/" class="breadcrumb-link">Documentation</a>
+        </li>
+        {% if section_title %}
+        <li class="breadcrumb-item">
+            <img src="/img/caret-right.svg" alt="" width="8" height="10"/>
+            {{ section_title }}
+        </li>
+        {% endif %}
+        <li class="breadcrumb-item breadcrumb-current" aria-current="page">
+            <img src="/img/caret-right.svg" alt="" width="8" height="10"/>
+            {{ page.title }}
+        </li>
+    </ul>
+</nav>
+{% endblock breadcrumbs %}
+
+{% block main_content %}
+<h1 class="docs-page-title">{{ page.title }}</h1>
+{{ page.content | safe }}
+<div class="edit_box">
+    See an error?
+    <a href="{{ config.extra.docs_edit_base }}{{ page.slug }}.md">Update this Page on GitHub!</a>
+</div>
+{{< docs_pager current={page.slug} />}}
+{% endblock main_content %}
+
+{% block related_content %}
+{{< docs_nav_sections current={page.slug} open={section_id} />}}
+{% endblock related_content %}

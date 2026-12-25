@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 46" width="200" height="46" role="img" aria-label="OpenStor">
+  <g transform="translate(2 3)">
+    <rect width="40" height="40" rx="10" fill="#102c42" stroke="#2d5b78" stroke-width="1.2"/>
+    <ellipse cx="20" cy="14" rx="11" ry="4.2" fill="#9ce2bf"/>
+    <path d="M9 14v6.5c0 2.3 4.9 4.2 11 4.2s11-1.9 11-4.2V14" fill="none" stroke="#9ce2bf" stroke-width="2.6"/>
+    <path d="M9 23v6c0 2.3 4.9 4.2 11 4.2s11-1.9 11-4.2v-6" fill="none" stroke="#5eb7ff" stroke-width="2.6"/>
+  </g>
+  <text x="52" y="32" fill="#1a2026" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="26" font-weight="750">OpenStor</text>
+</svg>

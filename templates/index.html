@@ -1,0 +1,83 @@
+{%- extends "default.html" -%}
+
+{%- block content -%}
+{% if section.extra and section.extra.hero %}
+<div class="hero-section">
+    <div class="hero-content">
+        {% for heading in section.extra.hero.headings %}
+        <h1 class="hero-heading">{{ heading }}</h1>
+        {% endfor %}
+        <p class="hero-subtitle">
+            {{ section.extra.hero.subtitle }}
+        </p>
+        <div class="hero-buttons">
+            <a href="{{ section.extra.hero.button_url }}" class="hero-button">{{ section.extra.hero.button_text }}</a>
+            {% if section.extra.hero.secondary_button_text %}
+            <a href="{{ section.extra.hero.secondary_button_url }}" class="hero-button hero-button-dark">{{ section.extra.hero.secondary_button_text }}</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="whats-new-section">
+    <div class="whats-new-inner row">
+        <div class="col col-6">
+            {% if section.extra and section.extra.release %}
+            <h3>Latest release</h3>
+            <div class="inner-card">
+                <p class="release-headline">
+                    <a href="{{ section.extra.release.url }}">{{ section.extra.release.title }}</a>
+                    <small>Released {{ section.extra.release.date }}</small>
+                </p>
+                <div class="release-highlights">
+                    <ul>
+                        {% for item in section.extra.release.highlights %}
+                        <li>{{ item }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        <div class="col col-6">
+            {% if section.extra and section.extra.sidebar %}
+                {% for sidebar_category in section.extra.sidebar %}
+                    <h3>{{ sidebar_category.title }}</h3>
+                    <div class="inner-card">
+                        <ul class="list-links-small">
+                            {% for link in sidebar_category.links %}
+                            <li><a href="{{ link.url }}">{{ link.title }}</a></li>
+                            {% endfor %}
+                        </ul>
+                        {% if sidebar_category.more %}
+                            <a href="{{ sidebar_category.more.url }}" class="link-readmore">{{ sidebar_category.more.title }}</a>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="documentation-section">
+    <div class="row">
+        <div class="col">
+            {{ section.content | safe }}
+        </div>
+    </div>
+    <div class="row documentation-card-grid">
+        {% if section.extra and section.extra.documentation_cards %}
+            {% for card in section.extra.documentation_cards %}
+            <div class="col col-3">
+                <div class="documentation-card">
+                    <h3>{{ card.title }}</h3>
+                    <p>{{ card.description }}</p>
+                    <a class="btn" href="{{ card.button_url }}">{{ card.button_text }}</a>
+                </div>
+            </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+</div>
+{%- endblock content -%}

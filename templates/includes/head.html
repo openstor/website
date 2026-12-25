@@ -1,0 +1,44 @@
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="ROBOTS" content="ALL" />
+    <meta name="keywords" content="openstor, s3, object storage, erasure coding, kubernetes, helm" />
+    <meta property="og:image" content="{{ config.base_url }}/img/openstor-banner.svg" />
+    <meta property="og:site_name" content="OpenStor" />
+
+    {% if page and page.description %}<meta name="description" content="{{ page.description }}" />
+    {% elif section and section.description %}<meta name="description" content="{{ section.description }}" />
+    {% else %}<meta name="description" content="{{ config.extra.site_description }}" />{% endif %}
+
+    <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+    <meta name="theme-color" content="#081826">
+
+    <title>{{ name_prefix }}{% if page_name and page_name != name_prefix %} &middot; {{ page_name }}{% endif %}</title>
+    {%- if page_name %}{% set og_title = name_prefix ~ ": " ~ page_name %}{% else %}{% set og_title = name_prefix %}{% endif %}
+    <meta name="title" property="og:title" content="{{ og_title }}">
+    <meta name="twitter:title" content="{{ og_title }}" />
+    {%- if page %}{% set og_url = page.permalink %}{% elif section %}{% set og_url = section.permalink %}{% endif %}
+    {%- if og_url is defined %}
+    <meta property="og:url" content="{{ og_url }}" />
+    {%- endif %}
+    {%- if page and page.description %}{% set og_description = page.description %}
+    {%- elif section and section.description %}{% set og_description = section.description %}
+    {%- else %}{% set og_description = config.extra.site_description %}{% endif %}
+    <meta property="og:description" content="{{ og_description }}" />
+    <meta name="twitter:description" content="{{ og_description }}" />
+    <meta property="og:type" content="website" />
+
+    <link rel="stylesheet" href="/css/styles.css">
+
+    <!-- Site search -->
+    <link rel="stylesheet" href="/pagefind/pagefind-component-ui.css">
+    <script src="/pagefind/pagefind-component-ui.js" defer></script>
+    <script src="/assets/js/search.js" defer></script>
+
+    <!-- Nav JS -->
+    <script src="/assets/js/nav.js"></script>
+
+    <!-- Copy-to-clipboard for .copy-code blocks -->
+    <script src="/assets/js/copy-code.js"></script>
+</head>

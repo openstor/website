@@ -1,0 +1,19 @@
+base_url = "https://openstor.dev"
+title = "OpenStor"
+
+compile_sass = true
+
+generate_feeds = false
+
+ignored_content = ["*.example"]
+
+[markdown.highlighting]
+theme = "github-dark-default"
+
+[slugify]
+"paths" = "safe"
+
+[extra]
+github_org = "https://github.com/openstor"
+site_description = "OpenStor is open source (Apache-2.0) S3-compatible object storage with erasure coding, local encryption, IAM, lifecycle, and multi-pool scale."
+docs_edit_base = "https://github.com/openstor/website/edit/main/content/topics/"
