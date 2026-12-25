@@ -120,7 +120,7 @@ Here `prometheus.yml` is the name of configuration file. You can now see OpenSto
 ### 6. Configure Grafana
 
 After Prometheus is configured, you can use Grafana to visualize OpenStor metrics.
-Refer the [document here to setup Grafana with OpenStor prometheus metrics](https://github.com/openstor/openstor/blob/main/docs/metrics/prometheus/grafana/README.md).
+Refer the [document here to setup Grafana with OpenStor prometheus metrics](/topics/prometheus-grafana/).
 
 ## List of metrics exposed by OpenStor
 

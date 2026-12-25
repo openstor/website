@@ -123,9 +123,8 @@ RDMA 原生接口无法透传条件，携带 `If-Match` 或 `If-None-Match` 的�
 条件创建能力晚于 `RELEASE.2026-10-07T14-09-17Z`，匹配能力晚于
 `RELEASE.2026-11-25T20-30-00Z`，使用前请确认所选版本包含实现。
 详见[条件创建契约](https://github.com/openstor/openstor/blob/main/internal/s3api/object-conditional-write.go)、
-[匹配契约](https://github.com/openstor/openstor/blob/main/internal/s3api/object-conditional-match.go)、
-[不支持操作的防护](https://github.com/openstor/openstor/blob/main/internal/s3api/object-write-condition-routes.go)与
-[条件创建发布核对记录](https://github.com/openstor/openstor/blob/main/docs/releases/2026-10-08-release-review.md)。
+[匹配契约](https://github.com/openstor/openstor/blob/main/internal/s3api/object-conditional-match.go)与
+[不支持操作的防护](https://github.com/openstor/openstor/blob/main/internal/s3api/object-write-condition-routes.go)。
 
 ### 条件复制
 

@@ -21,4 +21,3 @@ OpenStor 是服务端；[OpenStor CLI 与 Console](https://github.com/openstor/o
 - [版本管理](/topics/versioning/)、[生命周期](/topics/lifecycle/)、[保留策略](/topics/retention/)、[配额](/topics/quota/)
 - [压缩](/topics/compression/)与 [ILM 远端层](/topics/lifecycle/)
 
-历史发布与评审记录保留在 `docs/releases/`、`docs/history/` 等目录中，不进入当前导航或发布归档。

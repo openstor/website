@@ -17,7 +17,7 @@ docker pull openstor/openstor:latest
 docker pull ghcr.io/openstor/openstor:latest
 ```
 
-The examples use `openstor/openstor:latest` for local evaluation. For deployments, select a reviewed release tag or digest; see [release verification](https://github.com/openstor/openstor/blob/main/docs/releasing.md#4-verify-before-announcing). Substitute the GHCR name anywhere below if you use that registry.
+The examples use `openstor/openstor:latest` for local evaluation. For deployments, select a reviewed release tag or digest; see [release verification](/topics/releasing/#4-verify-before-announcing). Substitute the GHCR name anywhere below if you use that registry.
 
 ## Start a persistent local server
 

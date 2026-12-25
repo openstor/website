@@ -41,6 +41,6 @@ breadcrumb = "Documentation"
 
 - [Private vulnerability reporting and supported versions](https://github.com/openstor/openstor/blob/main/SECURITY.md)
 - [Container credentials and non-root storage permissions](https://github.com/openstor/openstor/blob/main/README_DOCKER_SECURITY.md)
-- [Maintainer release guide](https://github.com/openstor/openstor/blob/main/docs/releasing.md)
+- [Maintainer release guide](/topics/releasing/)
+- [Contribute: Docker build](/topics/docker-build/)
 
-Historical release and review records remain in the server repository under `docs/releases/` and related evidence directories.

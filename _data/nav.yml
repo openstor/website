@@ -62,12 +62,20 @@
   topics:
     - metrics
     - prometheus
+    - prometheus-grafana
     - prometheus-list
     - healthcheck
     - logging
     - debugging
     - throttle
     - limits
+
+- id: contribute
+  title: Contribute
+  topics:
+    - docker-build
+    - releasing
+    - release-promotion
 
 - id: zh-cn
   title: 简体中文

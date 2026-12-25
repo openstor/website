@@ -188,6 +188,6 @@ remote replication target using the `openstor-cli admin bucket remote add` comma
 ```
 
 ## Explore Further
-- [OpenStor Bucket Replication Design](https://raw.githubusercontent.com/openstor/openstor/main/docs/bucket/replication/DESIGN.md)
+- [OpenStor Bucket Replication Design](/topics/design-replication/)
 - [OpenStor Bucket Versioning Implementation](/topics/versioning/)
 - [OpenStor Client Quickstart Guide](https://github.com/openstor/openstor-cli#readme)

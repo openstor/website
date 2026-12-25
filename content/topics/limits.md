@@ -153,9 +153,8 @@ cannot forward them. Do not remove the condition to work around this error.
 The create-only capability is newer than `RELEASE.2026-10-07T14-09-17Z`; the match
 capability is newer than `RELEASE.2026-11-25T20-30-00Z`. Verify the selected release.
 Sources: [create-only contract](https://github.com/openstor/openstor/blob/main/internal/s3api/object-conditional-write.go),
-[match contract](https://github.com/openstor/openstor/blob/main/internal/s3api/object-conditional-match.go),
-[unsupported operation guards](https://github.com/openstor/openstor/blob/main/internal/s3api/object-write-condition-routes.go) and
-[create-only release review](https://github.com/openstor/openstor/blob/main/docs/releases/2026-10-08-release-review.md).
+[match contract](https://github.com/openstor/openstor/blob/main/internal/s3api/object-conditional-match.go) and
+[unsupported operation guards](https://github.com/openstor/openstor/blob/main/internal/s3api/object-write-condition-routes.go).
 
 ### Conditional copy
 
