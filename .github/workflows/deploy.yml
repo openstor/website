@@ -38,15 +38,16 @@ jobs:
       - name: Install Pagefind
         env:
           PAGEFIND_VERSION: v1.6.0
-          PAGEFIND_SHA256: 004d40c9a644c995dadc42b8031196c6f17e7a6dacf9a6c15c63286dd6ead5f2
+          # The extended binary is required to segment Chinese/Japanese/Thai text.
+          PAGEFIND_SHA256: 20a992fd64af2ee4fbf39b99245a1135303b6813f79af7ac72a5e27247919b07
         run: |
           set -euo pipefail
           curl -sSfL --retry 3 \
-            "https://github.com/Pagefind/pagefind/releases/download/${PAGEFIND_VERSION}/pagefind-${PAGEFIND_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
+            "https://github.com/Pagefind/pagefind/releases/download/${PAGEFIND_VERSION}/pagefind_extended-${PAGEFIND_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
             -o "$RUNNER_TEMP/pagefind.tar.gz"
           echo "${PAGEFIND_SHA256}  $RUNNER_TEMP/pagefind.tar.gz" | sha256sum -c -
-          tar -xzf "$RUNNER_TEMP/pagefind.tar.gz" -C "$RUNNER_TEMP" pagefind
-          "$RUNNER_TEMP/pagefind"
+          tar -xzf "$RUNNER_TEMP/pagefind.tar.gz" -C "$RUNNER_TEMP" pagefind_extended
+          "$RUNNER_TEMP/pagefind_extended"
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3

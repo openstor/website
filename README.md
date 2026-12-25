@@ -24,7 +24,7 @@ zola serve
 
 Open <http://127.0.0.1:1111/>.
 
-Search is built in CI after `zola build` with Pagefind. To try it locally, download `pagefind` from the Pagefind releases and run `zola build && pagefind --site public --serve`.
+Search is built in CI after `zola build` with Pagefind's extended binary, which is required for Chinese (and Japanese/Thai) word segmentation. To try it locally, download `pagefind_extended` from the Pagefind releases and run `zola build && pagefind_extended --site public --serve`.
 
 ## Content layout
 
