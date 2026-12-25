@@ -2,6 +2,7 @@
 
 {% block content %}
 {% block subhead_content %}{% endblock subhead_content %}
+{%- set aside_lang = "zh" if (page is defined and "zh-cn" in page.slug) else "en" -%}
 <div class="left-aside-bg">
     <div class="left-aside">
         <main>
@@ -12,7 +13,7 @@
         </main>
         <aside class="docs-aside">
             <details class="docs-sidebar" open>
-                <summary>Documentation menu</summary>
+                <summary>{% if aside_lang == 'zh' %}文档目录{% else %}Documentation menu{% endif %}</summary>
                 {% block related_content %}{% endblock related_content %}
             </details>
             <script>
@@ -30,4 +31,4 @@
         </aside>
     </div>
 </div>
-{% endblock content %} 
+{% endblock content %}

@@ -3,8 +3,6 @@ title = "OpenStor server limits and S3 compatibility"
 description = "These limits describe this repository's server implementation. A gateway's upstream service, a client, a reverse proxy, available storage and configured quotas can impose lower..."
 +++
 
-[简体中文](/topics/zh-cn-openstor-limits/) · [Documentation index](/topics/)
-
 These limits describe this repository's server implementation. A gateway's
 upstream service, a client, a reverse proxy, available storage and configured
 quotas can impose lower limits. Check the source and release used by your

@@ -1,107 +1,146 @@
-- id: get-started
-  title: Get started
-  topics:
-    - docker
-    - config
-    - tls
-    - cli-sdk
+languages:
+  - code: en
+    html_lang: en
+    label: English
+    short: EN
+  - code: zh
+    html_lang: zh-CN
+    label: 简体中文
+    short: 中文
 
-- id: deploy
-  title: Deploy
-  topics:
-    - kubernetes
-    - charts
-    - orchestration
-    - docker-compose
-    - docker-swarm
-    - kernel-tuning
-    - chroot
-    - veeam
+# Canonical documentation structure. Each topic pairs its English slug with the
+# simplified Chinese slug when a translation exists (empty string otherwise).
+sections:
+  - id: get-started
+    title_en: Get started
+    title_zh: 入门
+    topics:
+      - en: docker
+        zh: zh-cn-docker
+      - en: config
+        zh: zh-cn-config
+      - en: tls
+        zh: zh-cn-tls
+      - en: cli-sdk
+        zh: ""
 
-- id: storage
-  title: Storage
-  topics:
-    - erasure
-    - erasure-storage-class
-    - distributed
-    - distributed-sizing
-    - compression
+  - id: deploy
+    title_en: Deploy
+    title_zh: 部署
+    topics:
+      - en: kubernetes
+        zh: zh-cn-kubernetes
+      - en: charts
+        zh: ""
+      - en: orchestration
+        zh: zh-cn-orchestration
+      - en: docker-compose
+        zh: zh-cn-orchestration-docker-compose
+      - en: docker-swarm
+        zh: zh-cn-orchestration-docker-swarm
+      - en: kernel-tuning
+        zh: zh-cn-deployment-kernel-tuning
+      - en: chroot
+        zh: zh-cn-chroot
+      - en: veeam
+        zh: ""
 
-- id: migrate
-  title: Migrate
-  topics:
-    - migrator
+  - id: storage
+    title_en: Storage
+    title_zh: 存储
+    topics:
+      - en: erasure
+        zh: zh-cn-erasure
+      - en: erasure-storage-class
+        zh: zh-cn-erasure-storage-class
+      - en: distributed
+        zh: zh-cn-distributed
+      - en: distributed-sizing
+        zh: ""
+      - en: compression
+        zh: zh-cn-compression
 
-- id: identity
-  title: Identity and security
-  topics:
-    - multi-user
-    - admin
-    - sts
-    - sts-client-grants
-    - sts-assume-role
-    - sts-dex
-    - sts-web-identity
-    - sts-keycloak
-    - sts-wso2
-    - security
-    - multi-tenancy
+  - id: migrate
+    title_en: Migrate
+    title_zh: 迁移
+    topics:
+      - en: migrator
+        zh: ""
 
-- id: bucket-features
-  title: Bucket features
-  topics:
-    - versioning
-    - lifecycle
-    - replication
-    - notifications
-    - retention
-    - quota
+  - id: identity
+    title_en: Identity and security
+    title_zh: 身份与安全
+    topics:
+      - en: multi-user
+        zh: ""
+      - en: admin
+        zh: ""
+      - en: sts
+        zh: ""
+      - en: sts-client-grants
+        zh: ""
+      - en: sts-assume-role
+        zh: ""
+      - en: sts-dex
+        zh: ""
+      - en: sts-web-identity
+        zh: ""
+      - en: sts-keycloak
+        zh: ""
+      - en: sts-wso2
+        zh: ""
+      - en: security
+        zh: ""
+      - en: multi-tenancy
+        zh: zh-cn-multi-tenancy
 
-- id: operations
-  title: Operations
-  topics:
-    - metrics
-    - prometheus
-    - prometheus-grafana
-    - prometheus-list
-    - healthcheck
-    - logging
-    - debugging
-    - throttle
-    - limits
+  - id: bucket-features
+    title_en: Bucket features
+    title_zh: 存储桶功能
+    topics:
+      - en: versioning
+        zh: zh-cn-bucket-versioning
+      - en: lifecycle
+        zh: zh-cn-bucket-lifecycle
+      - en: replication
+        zh: zh-cn-bucket-replication
+      - en: notifications
+        zh: zh-cn-bucket-notifications
+      - en: retention
+        zh: zh-cn-bucket-retention
+      - en: quota
+        zh: zh-cn-bucket-quota
 
-- id: contribute
-  title: Contribute
-  topics:
-    - docker-build
-    - releasing
-    - release-promotion
+  - id: operations
+    title_en: Operations
+    title_zh: 运维
+    topics:
+      - en: metrics
+        zh: ""
+      - en: prometheus
+        zh: ""
+      - en: prometheus-grafana
+        zh: ""
+      - en: prometheus-list
+        zh: ""
+      - en: healthcheck
+        zh: ""
+      - en: logging
+        zh: ""
+      - en: debugging
+        zh: zh-cn-debugging
+      - en: throttle
+        zh: zh-cn-throttle
+      - en: limits
+        zh: zh-cn-openstor-limits
 
-- id: zh-cn
-  title: 简体中文
-  topics:
-    - zh-cn
-    - zh-cn-docker
-    - zh-cn-config
-    - zh-cn-tls
-    - zh-cn-kubernetes
-    - zh-cn-erasure
-    - zh-cn-erasure-storage-class
-    - zh-cn-distributed
-    - zh-cn-compression
-    - zh-cn-orchestration
-    - zh-cn-orchestration-docker-compose
-    - zh-cn-orchestration-docker-swarm
-    - zh-cn-deployment-kernel-tuning
-    - zh-cn-chroot
-    - zh-cn-multi-tenancy
-    - zh-cn-bucket-versioning
-    - zh-cn-bucket-lifecycle
-    - zh-cn-bucket-replication
-    - zh-cn-bucket-notifications
-    - zh-cn-bucket-retention
-    - zh-cn-bucket-quota
-    - zh-cn-debugging
-    - zh-cn-throttle
-    - zh-cn-openstor-limits
-    - zh-cn-releasing
+  - id: contribute
+    title_en: Contribute
+    title_zh: 贡献
+    topics:
+      - en: docker-build
+        zh: ""
+      - en: releasing
+        zh: zh-cn-releasing
+      - en: release-promotion
+        zh: ""

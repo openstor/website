@@ -1,0 +1,278 @@
+// Documentation layout, language switch and reading typography.
+
+// Language switch in the header, at the right end of the main navigation.
+.header .header-nav {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-left: auto;
+}
+
+.header .lang-switch {
+  display: inline-flex;
+  align-items: stretch;
+  align-self: center;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid #dfe1e4;
+  border-radius: 6px;
+  background-color: #f8f9fa;
+  font-size: 1.3rem;
+  line-height: 1;
+
+  a,
+  a:visited {
+    display: flex;
+    align-items: center;
+    padding: 0.6rem 0.9rem !important;
+    border: 0 !important;
+    color: #4a5568;
+    text-decoration: none;
+    white-space: nowrap;
+
+    + a {
+      border-left: 1px solid #dfe1e4 !important;
+    }
+
+    &:hover {
+      background-color: #e9ecef;
+      color: #2054b2;
+    }
+
+    &.is-current,
+    &.is-current:hover {
+      background-color: #2054b2;
+      color: #fff;
+      font-weight: 700;
+      cursor: default;
+    }
+  }
+
+  @media (max-width: 1024px) {
+    margin-left: auto;
+
+    a {
+      padding: 0.55rem 0.75rem !important;
+    }
+  }
+}
+
+// The documentation canvas: one white reading panel and one menu panel.
+.left-aside-bg {
+  background: linear-gradient(180deg, #eef1f8 0%, #e8ecf6 100%);
+}
+
+.left-aside {
+  background: transparent;
+
+  main {
+    padding: 2rem;
+  }
+
+  .main-inner {
+    padding: 2.2rem 2.8rem 3rem;
+    border: 1px solid #dfe3f0;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(45, 36, 113, 0.06);
+    color: #263041;
+    font-size: 1.65rem;
+    line-height: 1.7;
+
+    @include respond-min(1024px) {
+      padding: 2.8rem 4rem 3.6rem;
+    }
+  }
+
+  aside {
+    background: transparent;
+  }
+}
+
+.docs-sidebar {
+  @include respond-min(1024px) {
+    padding: 1.6rem;
+    border: 1px solid #dfe3f0;
+    border-radius: 16px;
+    background-color: rgba(255, 255, 255, 0.78);
+  }
+}
+
+.docs-menu {
+  .docs-menu-title {
+    margin-bottom: 1.2rem;
+    color: #12234a;
+    font-size: 2.2rem;
+    font-weight: 700;
+  }
+
+  summary {
+    padding: 1rem 0.45rem;
+    color: #26355e;
+    font-size: 1.25rem;
+    letter-spacing: 0.04em;
+  }
+
+  .docs-menu-sections > li {
+    border-bottom-color: #dfe3f0;
+  }
+
+  .docs-menu-sections li a {
+    border-radius: 8px;
+    color: #2b3350;
+    font-size: 1.45rem;
+
+    &:hover {
+      background-color: #e8edff;
+    }
+  }
+
+  .docs-menu-current,
+  .docs-menu-current:hover {
+    background-color: #e2e9ff;
+    border-left-color: #2054b2;
+    color: #12234a;
+  }
+}
+
+.docs-menu-note {
+  margin: 1rem 0.45rem 0;
+  color: #5b6478;
+  font-size: 1.3rem;
+  line-height: 1.55;
+
+  a {
+    color: #2054b2;
+    text-decoration: underline;
+  }
+}
+
+.docs-page-title {
+  margin: 0.5rem 0 2.2rem;
+  color: #12234a;
+  font-size: 3.4rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.main-inner {
+  h2 {
+    color: #12234a;
+    font-size: 2.3rem;
+    font-weight: 700;
+    line-height: 1.35;
+    margin-top: 4rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #e6e9f2;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  h3 {
+    color: #1c2c56;
+    font-weight: 700;
+    margin-top: 2.8rem;
+  }
+
+  p,
+  li {
+    line-height: 1.7;
+  }
+
+  a {
+    text-decoration: underline;
+    text-decoration-color: rgba(32, 84, 178, 0.35);
+    text-underline-offset: 0.18em;
+
+    &:hover {
+      text-decoration-color: currentcolor;
+    }
+  }
+
+  :not(pre) > code {
+    padding: 0.15em 0.35em;
+    border-radius: 4px;
+    background-color: #f1f4fb;
+    color: #1d2b57;
+    font-size: 0.9em;
+  }
+
+  table {
+    margin: 1.5rem 0 2rem;
+    font-size: 1.45rem;
+    line-height: 1.55;
+    border: 1px solid #dfe3f0;
+  }
+
+  th {
+    padding: 0.8rem 1rem;
+    border: 1px solid #dfe3f0;
+    background-color: #f4f6fc;
+    color: #26355e;
+    font-weight: 700;
+  }
+
+  td {
+    padding: 0.8rem 1rem;
+    border: 1px solid #e6e9f2;
+  }
+
+  tr:nth-child(even) {
+    background-color: #fafbff;
+  }
+
+  .copy-code {
+    border-color: #dfe3f0;
+    border-radius: 10px;
+    background-color: #f7f9fc;
+  }
+}
+
+.breadcrumbs {
+  margin-bottom: 1.6rem;
+  border: 1px solid #dfe3f0;
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.78);
+
+  .breadcrumb-list {
+    padding: 0.9rem 1.4rem;
+
+    .breadcrumb-item {
+      color: #4a5568;
+      font-size: 1.3rem;
+
+      .breadcrumb-link {
+        color: #2054b2;
+        text-decoration: none;
+
+        &:hover {
+          text-decoration: underline;
+        }
+      }
+    }
+  }
+}
+
+.edit_box {
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e6e9f2;
+  color: #5b6478;
+  font-size: 1.4rem;
+
+  a {
+    color: #2054b2;
+    font-weight: 600;
+  }
+}
+
+// Keep Chinese headings from looking too tightly tracked.
+[lang^="zh"] .docs-page-title,
+[lang^="zh"] .main-inner h2,
+[lang^="zh"] .main-inner h3 {
+  letter-spacing: 0;
+}
+
+.header .width-limiter {
+  gap: 1rem;
+}

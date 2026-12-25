@@ -3,8 +3,6 @@ title = "OpenStor Docker 快速入门"
 description = "安装 Docker Engine 或启用 Linux 容器的 Docker Desktop。OpenStor 发布的容器镜像是 Linux 镜像，在 macOS 和 Windows 上也通过 Linux 容器运行。发布流程构建 Linux amd64 与 arm64 镜像。"
 +++
 
-[文档索引](/topics/zh-cn/) · [English](/topics/docker/)
-
 ## 环境与镜像
 
 安装 [Docker Engine](https://docs.docker.com/engine/install/) 或启用 Linux 容器的 Docker Desktop。OpenStor 发布的容器镜像是 Linux 镜像，在 macOS 和 Windows 上也通过 Linux 容器运行。发布流程构建 Linux amd64 与 arm64 镜像。

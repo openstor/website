@@ -3,8 +3,6 @@ title = "OpenStor Docker Quickstart Guide"
 description = "Install Docker Engine or Docker Desktop with Linux containers enabled. OpenStor's published container images are Linux images, including when run from macOS or Windows. The..."
 +++
 
-[Documentation index](/topics/) · [简体中文](/topics/zh-cn-docker/)
-
 ## Prerequisites and images
 
 Install [Docker Engine](https://docs.docker.com/engine/install/) or Docker Desktop with Linux containers enabled. OpenStor's published container images are Linux images, including when run from macOS or Windows. The release workflow builds Linux amd64 and arm64 images.

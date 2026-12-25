@@ -9,8 +9,33 @@
 {%- elif page is defined and page.extra?.breadcrumb %}{% set breadcrumb = page.extra.breadcrumb %}
 {%- elif section is defined and section.extra?.breadcrumb %}{% set breadcrumb = section.extra.breadcrumb %}
 {%- endif -%}
+{%- set page_lang = "en" -%}
+{%- set page_slug = "" -%}
+{%- set page_path = "" -%}
+{%- set page_permalink = "/" -%}
+{%- set page_url_path = "/" -%}
+{%- if page is defined -%}
+  {%- set page_slug = page.slug | default(value="") -%}
+  {%- set page_path = page.relative_path | default(value="") -%}
+  {%- set page_permalink = page.permalink | default(value="/") -%}
+  {%- set page_url_path = page.path | default(value="/") -%}
+  {%- if "zh-cn" in page.slug -%}{% set page_lang = "zh" %}{%- endif -%}
+{%- elif section is defined -%}
+  {%- set page_path = section.relative_path | default(value="") -%}
+  {%- set page_permalink = section.permalink | default(value="/") -%}
+  {%- set page_url_path = section.path | default(value="/") -%}
+{%- endif -%}
+{%- set lang_json %}{{< language_context slug={page_slug} path={page_path} locale={page_lang} permalink={page_permalink} url_path={page_url_path} />}}{% endset -%}
+{%- set lang_ctx = load_data(literal=lang_json, format="json") -%}
+{%- set current_lang = lang_ctx.current -%}
+{%- set en_docs_section = get_section(path="topics/_index.md") -%}
+{%- set zh_docs_page = get_page(path="topics/zh-cn.md") -%}
+{%- set en_docs_url = en_docs_section.path -%}
+{%- set zh_docs_url = zh_docs_page.path -%}
 <!DOCTYPE html>
-<html lang="{{ page?.lang | default(value=config.default_language) }}">
+<html lang="{{ lang_ctx.html_lang }}"
+  data-lang="{{ current_lang }}"
+  {%- if lang_ctx.alternate %} data-alternate-lang="{{ lang_ctx.alternate }}" data-alternate-url="{{ lang_ctx.alternate_url }}"{% endif %}>
 {% include "includes/head.html" %}
 <body
   {%- if page is defined and page.extra?.sectionid -%} id="{{ page.extra.sectionid }}"{%- endif -%}
@@ -22,20 +47,17 @@
       <a href="/" class="logo">
         <img src="/img/openstor-horizontal.svg" alt="OpenStor Logo" width="170" height="39"/>
       </a>
-      <div role="button"
-        class="btn-menu"
-        onclick="window.toggleHeaderMenu();"
-      ></div>
-      <nav role="navigation" aria-label="Main">
-        <a role="menuitem" href="https://github.com/openstor/openstor/releases" target="_blank">Download</a>
+      <div class="header-nav">
+      <nav role="navigation" aria-label="{% if current_lang == 'zh' %}主导航{% else %}Main{% endif %}">
+        <a role="menuitem" href="https://github.com/openstor/openstor/releases" target="_blank">{% if current_lang == 'zh' %}下载{% else %}Download{% endif %}</a>
 
         <div class="has-submenu">
-          <a role="menuitem" href="/topics/">Documentation</a>
+          <a role="menuitem" href="{% if current_lang == 'zh' %}{{ zh_docs_url }}{% else %}/topics/{% endif %}">{% if current_lang == 'zh' %}文档{% else %}Documentation{% endif %}</a>
           <div class="submenu">
-            <a role="menuitem" href="/topics/">Documentation by Topic</a>
-            <a role="menuitem" href="/topics/charts/">Kubernetes &amp; Helm</a>
-            <a role="menuitem" href="/topics/migrator/">Migration Guide</a>
-            <a role="menuitem" href="/topics/cli-sdk/">CLI &amp; SDK</a>
+            <a role="menuitem" href="{% if current_lang == 'zh' %}{{ zh_docs_url }}{% else %}/topics/{% endif %}">{% if current_lang == 'zh' %}文档分类{% else %}Documentation by Topic{% endif %}</a>
+            <a role="menuitem" href="/topics/{% if current_lang == 'zh' %}zh-cn-kubernetes/{% else %}charts/{% endif %}">Kubernetes &amp; Helm</a>
+            <a role="menuitem" href="/topics/migrator/">{% if current_lang == 'zh' %}迁移指南（英文）{% else %}Migration Guide{% endif %}</a>
+            <a role="menuitem" href="/topics/cli-sdk/">{% if current_lang == 'zh' %}CLI 与 SDK（英文）{% else %}CLI &amp; SDK{% endif %}</a>
           </div>
         </div>
         <div id="site-search"></div>
@@ -45,6 +67,18 @@
           GitHub
         </a>
       </nav>
+        <div class="lang-switch" role="group" aria-label="{% if current_lang == 'zh' %}语言{% else %}Language{% endif %}">
+          <a href="{{ lang_ctx.en_url }}" lang="en" hreflang="en" data-lang="en" title="English"
+             class="lang-switch-option{% if current_lang == 'en' %} is-current{% endif %}"{% if current_lang == 'en' %} aria-current="true"{% endif %}>EN</a>
+          <a href="{{ lang_ctx.zh_url }}" lang="zh-CN" hreflang="zh-CN" data-lang="zh"
+             title="{% if current_lang == 'en' and not lang_ctx.hreflang_zh %}简体中文（本页暂无译文）{% else %}简体中文{% endif %}"
+             class="lang-switch-option{% if current_lang == 'zh' %} is-current{% endif %}"{% if current_lang == 'zh' %} aria-current="true"{% endif %}>中文</a>
+        </div>
+      </div>
+      <div role="button"
+        class="btn-menu"
+        onclick="window.toggleHeaderMenu();"
+      ></div>
     </div>
   </div>
   {%- if page_name %}{% set search_title = page_name %}{% else %}{% set search_title = name_prefix %}{% endif %}
@@ -74,18 +108,23 @@
           </a>
         </div>
         <div class="col col-6 links">
-          <a href="/topics/">Documentation</a>
-          <a href="/topics/charts/">Kubernetes &amp; Helm</a>
-          <a href="/topics/migrator/">Migration</a>
-          <a href="https://github.com/openstor/openstor/blob/main/LICENSE" target="_blank">License</a>
-          <a href="https://github.com/openstor/website/blob/main/NOTICE" target="_blank">Notice</a>
+          <a href="{% if current_lang == 'zh' %}{{ zh_docs_url }}{% else %}/topics/{% endif %}">{% if current_lang == 'zh' %}文档{% else %}Documentation{% endif %}</a>
+          <a href="/topics/{% if current_lang == 'zh' %}zh-cn-kubernetes/{% else %}charts/{% endif %}">Kubernetes &amp; Helm</a>
+          <a href="/topics/migrator/">{% if current_lang == 'zh' %}迁移（英文）{% else %}Migration{% endif %}</a>
+          <a href="https://github.com/openstor/openstor/blob/main/LICENSE" target="_blank">{% if current_lang == 'zh' %}许可证{% else %}License{% endif %}</a>
+          <a href="https://github.com/openstor/website/blob/main/NOTICE" target="_blank">{% if current_lang == 'zh' %}声明{% else %}Notice{% endif %}</a>
         </div>
       </div>
     </div>
     <div class="footer">
       <div class="footer_bottom">
+        {% if current_lang == 'zh' %}
+        <p>&copy; OpenStor 贡献者。Apache-2.0 许可。</p>
+        <p>OpenStor 是独立维护的 S3 兼容对象存储项目。</p>
+        {% else %}
         <p>&copy; OpenStor contributors. Apache-2.0 licensed.</p>
         <p>OpenStor is an independently maintained S3-compatible object storage project.</p>
+        {% endif %}
       </div>
     </div>
 </body>

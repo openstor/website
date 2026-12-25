@@ -3,8 +3,6 @@ title = "使用 TLS 安全访问 OpenStor 服务"
 description = "本文介绍如何在 Linux 和 Windows 上为 OpenStor 服务配置 TLS。"
 +++
 
-[English](/topics/tls/) · [文档目录](/topics/zh-cn/)
-
 本文介绍如何在 Linux 和 Windows 上为 OpenStor 服务配置 TLS。
 
 ## 1. 前提条件

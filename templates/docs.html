@@ -1,17 +1,21 @@
 {% extends "left-aside.html" %}
 
 {% block breadcrumbs %}
-<nav class="breadcrumbs" aria-label="Breadcrumb">
+{%- set page_lang = "zh" if (page is defined and "zh-cn" in page.slug) else "en" -%}
+<nav class="breadcrumbs" aria-label="{% if page_lang == 'zh' %}面包屑导航{% else %}Breadcrumb{% endif %}">
     <ul class="breadcrumb-list">
-        <li class="breadcrumb-item breadcrumb-current" aria-current="page">Documentation</li>
+        <li class="breadcrumb-item breadcrumb-current" aria-current="page">{% if page_lang == 'zh' %}文档{% else %}Documentation{% endif %}</li>
     </ul>
 </nav>
 {% endblock breadcrumbs %}
 
 {% block main_content %}
-{{ section.content | safe }}
+{%- set page_lang = "zh" if (page is defined and "zh-cn" in page.slug) else "en" -%}
+{% if page is defined %}<h1 class="docs-page-title">{{ page.title }}</h1>{% endif %}
+{% if page is defined %}{{ page.content | safe }}{% else %}{{ section.content | safe }}{% endif %}
 {% endblock main_content %}
 
 {% block related_content %}
-{{< docs_nav_sections current="" open="" />}}
+{%- set page_lang = "zh" if (page is defined and "zh-cn" in page.slug) else "en" -%}
+{{< docs_nav_sections current="" open="" locale={page_lang} />}}
 {% endblock related_content %}

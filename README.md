@@ -30,10 +30,17 @@ Search is built in CI after `zola build` with Pagefind. To try it locally, downl
 
 - `content/_index.md` and `templates/index.html` — home page.
 - `content/topics/` — documentation topics (English and `zh-cn-` prefixed Chinese pages).
-- `_data/nav.yml` — documentation menu sections and topic order.
+- `_data/nav.yml` — documentation menu sections, localized section titles, and English/Chinese topic slug pairs.
 - `static/docs-assets/` — images and example files referenced by topics.
 - `templates/` and `sass/` — site layout and styles adapted from the valkey.io website.
+- `static/assets/js/language.js` — header language switch, browser-language default, and saved preference.
 - `build/` — documentation checks run in CI.
+
+## Language switching
+
+Documentation pages are available in English and Simplified Chinese. The header has an EN / 中文 switch on the right, and documentation links between translated pages carry `hreflang` alternates. On a reader's first visit with no saved preference, `language.js` follows the browser/OS language (`navigator.languages`): Chinese locales redirect to the Chinese documentation when a translation exists; other locales stay on English. Clicking the switch stores the explicit choice in `localStorage`.
+
+The Chinese docs menu only lists translated pages in the selected language and links to the English index for pages that do not have translations yet.
 
 ## Checks
 
