@@ -49,4 +49,4 @@ openstor --config-dir ~/tenant3 server --address :9003 http://192.168.10.11/data
 
 
 ## 云端可伸缩部署
-对于大型多租户OpenStor部署，我们建议使用一个流行的容器编排平台，比如Kubernetes、DC/OS，或者是Docker Swarm.参考 [这个文档](/topics/orchestration/) ,学习如何在编排平台中使用OpenStor。
+对于大型多租户OpenStor部署，我们建议使用一个流行的容器编排平台，比如Kubernetes、DC/OS，或者是Docker Swarm.参考 [这个文档](/topics/zh-cn-orchestration/) ,学习如何在编排平台中使用OpenStor。

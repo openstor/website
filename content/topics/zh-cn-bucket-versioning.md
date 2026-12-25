@@ -82,6 +82,6 @@ Go 包名为 `openstor`，导入路径为 `github.com/openstor/openstor-sdk/v8`�
 
 ## 进一步探索
 - [OpenStor Go SDK](https://github.com/openstor/openstor-sdk)
-- [对象锁定指南](/topics/retention/)
+- [对象锁定指南](/topics/zh-cn-bucket-retention/)
 - [OpenStor管理指南](https://github.com/openstor/openstor-cli/blob/main/docs/administration.md)
 - [OpenStor官方文档](/topics/zh-cn/)

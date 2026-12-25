@@ -21,7 +21,7 @@ description = "下列限制依据本仓库服务端实现。gateway 上游服务
 
 STANDARD 默认校验数为：4–5 盘 `EC:2`，6–7 盘 `EC:3`，8–16 盘 `EC:4`。
 修改存储类型影响新对象，不会重写已有对象的布局。详见[存储类型](/topics/zh-cn-erasure-storage-class/)、
-[分布式部署](/topics/zh-cn-distributed/)和[容量配置示例（英文）](/topics/distributed-sizing/)。
+[分布式部署](/topics/zh-cn-distributed/)和[容量配置示例](/topics/zh-cn-distributed-sizing/)。
 
 源码依据：[集合大小与布局](https://github.com/openstor/openstor/blob/main/internal/server/endpoint-ellipses.go)、
 [对象仲裁](https://github.com/openstor/openstor/blob/main/internal/storage/xl/erasure-metadata.go)、[存储类型默认值](https://github.com/openstor/openstor/blob/main/internal/config/storageclass/storage-class.go)。
@@ -165,15 +165,15 @@ ETag 不匹配返回 `412`；有权限的调用者访问不存在的当前对象
 
 - **Bucket/Object ACL：**兼容处理器接受 private 访问，返回占位的 owner
   `FULL_CONTROL` ACL，没有实现 AWS ACL 授权模型。权限管理请使用
-  [IAM 与桶策略（英文）](/topics/multi-user/)。见 [ACL 处理器](https://github.com/openstor/openstor/blob/main/internal/s3api/acl-handlers.go)。
+  [IAM 与桶策略](/topics/zh-cn-multi-user/)。见 [ACL 处理器](https://github.com/openstor/openstor/blob/main/internal/s3api/acl-handlers.go)。
 - **逐桶 CORS 配置：**未实现。兼容 GET 返回 `NoSuchCORSConfiguration`。
   跨域访问由服务端 `api cors_allow_origin` 或 `OPENSTOR_API_CORS_ALLOW_ORIGIN`
   控制，默认 `*`。见[配置指南](/topics/zh-cn-config/)、[CORS 中间件](https://github.com/openstor/openstor/blob/main/internal/server/fiber_router.go)
   与 API 配置。
 - **BucketWebsite、BucketAnalytics、BucketMetrics、BucketLogging、BucketRequestPayment：**
   未完整实现 AWS 行为。部分路由的兼容响应不代表功能已经实现。静态网站可使用
-  Web 服务器，指标见 [Prometheus（英文）](/topics/prometheus/)，审计事件见
-  [审计日志（英文）](/topics/logging/)。[桶通知](/topics/zh-cn-bucket-notifications/)提供事件
+  Web 服务器，指标见 [Prometheus](/topics/zh-cn-prometheus/)，审计事件见
+  [审计日志](/topics/zh-cn-logging/)。[桶通知](/topics/zh-cn-bucket-notifications/)提供事件
   投递，不等同于 S3 访问日志。
 - **ObjectTorrent：**未实现。
 - **生命周期分层迁移与恢复：**仅支持本地、单池纠删码服务，目标要求与恢复限制见

@@ -15,7 +15,7 @@ docker pull openstor/openstor:latest
 docker pull ghcr.io/openstor/openstor:latest
 ```
 
-下文使用 `openstor/openstor:latest` 进行本地体验。实际部署请固定经过审核的版本标签或摘要，见[发布验证步骤](/topics/releasing/#4-verify-before-announcing)。使用 GHCR 时，替换下面的镜像名称即可。
+下文使用 `openstor/openstor:latest` 进行本地体验。实际部署请固定经过审核的版本标签或摘要，见[发布验证步骤](/topics/zh-cn-releasing/)。使用 GHCR 时，替换下面的镜像名称即可。
 
 ## 启动带持久存储的本地服务
 

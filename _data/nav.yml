@@ -1,12 +1,32 @@
 languages:
   - code: en
     html_lang: en
+    default: true
+    slug_prefix: ""
+    index_path: "topics/_index.md"
+    matches:
+      - en
     label: English
     short: EN
+    prompt:
+      message: "Your browser language is English."
+      action_page: "Switch to English"
+      action_site: "Go to English documentation"
+      dismiss: "Dismiss language notice"
   - code: zh
     html_lang: zh-CN
+    default: false
+    slug_prefix: "zh-cn"
+    index_path: "topics/zh-cn.md"
+    matches:
+      - zh
     label: 简体中文
     short: 中文
+    prompt:
+      message: "检测到您的浏览器语言为中文"
+      action_page: "前往中文页面"
+      action_site: "前往中文文档"
+      dismiss: "关闭语言切换提示"
 
 # Canonical documentation structure. Each topic pairs its English slug with the
 # simplified Chinese slug when a translation exists (empty string otherwise).
@@ -26,7 +46,7 @@ sections:
       - en: tls
         zh: zh-cn-tls
       - en: cli-sdk
-        zh: ""
+        zh: zh-cn-cli-sdk
 
   - id: deploy
     title_en: Deploy
@@ -39,7 +59,7 @@ sections:
       - en: kubernetes
         zh: zh-cn-kubernetes
       - en: charts
-        zh: ""
+        zh: zh-cn-charts
       - en: orchestration
         zh: zh-cn-orchestration
       - en: docker-compose
@@ -51,7 +71,7 @@ sections:
       - en: chroot
         zh: zh-cn-chroot
       - en: veeam
-        zh: ""
+        zh: zh-cn-veeam
 
   - id: storage
     title_en: Storage
@@ -68,7 +88,9 @@ sections:
       - en: distributed
         zh: zh-cn-distributed
       - en: distributed-sizing
-        zh: ""
+        zh: zh-cn-distributed-sizing
+      - en: design-distributed
+        zh: zh-cn-design-distributed
       - en: compression
         zh: zh-cn-compression
 
@@ -78,10 +100,10 @@ sections:
     summary_en: "Offline conversion of supported MinIO Erasure XL deployments to OpenStor OSXL 1.0."
     summary_zh: "将受支持的 MinIO Erasure XL 部署离线转换为 OpenStor OSXL 1.0。"
     landing_en: "migrator"
-    landing_zh: "migrator"
+    landing_zh: "zh-cn-migrator"
     topics:
       - en: migrator
-        zh: ""
+        zh: zh-cn-migrator
 
   - id: identity
     title_en: Identity and security
@@ -89,28 +111,28 @@ sections:
     summary_en: "Native IAM and OIDC, STS temporary credentials, multi-tenancy, and local SSE-S3 and SSE-C encryption."
     summary_zh: "原生 IAM 与 OIDC、STS 临时凭据、多租户，以及本地 SSE-S3 与 SSE-C 加密。"
     landing_en: "multi-user"
-    landing_zh: "zh-cn-multi-tenancy"
+    landing_zh: "zh-cn-multi-user"
     topics:
       - en: multi-user
-        zh: ""
+        zh: zh-cn-multi-user
       - en: admin
-        zh: ""
+        zh: zh-cn-admin
       - en: sts
-        zh: ""
+        zh: zh-cn-sts
       - en: sts-client-grants
-        zh: ""
+        zh: zh-cn-sts-client-grants
       - en: sts-assume-role
-        zh: ""
+        zh: zh-cn-sts-assume-role
       - en: sts-dex
-        zh: ""
+        zh: zh-cn-sts-dex
       - en: sts-web-identity
-        zh: ""
+        zh: zh-cn-sts-web-identity
       - en: sts-keycloak
-        zh: ""
+        zh: zh-cn-sts-keycloak
       - en: sts-wso2
-        zh: ""
+        zh: zh-cn-sts-wso2
       - en: security
-        zh: ""
+        zh: zh-cn-security
       - en: multi-tenancy
         zh: zh-cn-multi-tenancy
 
@@ -124,10 +146,14 @@ sections:
     topics:
       - en: versioning
         zh: zh-cn-bucket-versioning
+      - en: design-versioning
+        zh: zh-cn-design-versioning
       - en: lifecycle
         zh: zh-cn-bucket-lifecycle
       - en: replication
         zh: zh-cn-bucket-replication
+      - en: design-replication
+        zh: zh-cn-design-replication
       - en: notifications
         zh: zh-cn-bucket-notifications
       - en: retention
@@ -141,20 +167,20 @@ sections:
     summary_en: "Prometheus metrics, health checks, logging, debugging, throttling, and server limits."
     summary_zh: "Prometheus 指标、健康检查、日志、调试、限流与服务限制。"
     landing_en: "metrics"
-    landing_zh: "zh-cn-openstor-limits"
+    landing_zh: "zh-cn-metrics"
     topics:
       - en: metrics
-        zh: ""
+        zh: zh-cn-metrics
       - en: prometheus
-        zh: ""
+        zh: zh-cn-prometheus
       - en: prometheus-grafana
-        zh: ""
+        zh: zh-cn-prometheus-grafana
       - en: prometheus-list
-        zh: ""
+        zh: zh-cn-prometheus-list
       - en: healthcheck
-        zh: ""
+        zh: zh-cn-healthcheck
       - en: logging
-        zh: ""
+        zh: zh-cn-logging
       - en: debugging
         zh: zh-cn-debugging
       - en: throttle
@@ -171,8 +197,8 @@ sections:
     landing_zh: "zh-cn-releasing"
     topics:
       - en: docker-build
-        zh: ""
+        zh: zh-cn-docker-build
       - en: releasing
         zh: zh-cn-releasing
       - en: release-promotion
-        zh: ""
+        zh: zh-cn-release-promotion

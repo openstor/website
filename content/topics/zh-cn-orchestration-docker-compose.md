@@ -49,4 +49,4 @@ docker-compose.exe up
 - [Docker Compose概述](https://docs.docker.com/compose/overview/)
 - [OpenStor Docker快速入门](/topics/zh-cn/)
 - [使用Docker Swarm部署OpenStor](/topics/zh-cn/)
-- [OpenStor纠删码快速入门](/topics/erasure/)
+- [OpenStor纠删码快速入门](/topics/zh-cn-erasure/)

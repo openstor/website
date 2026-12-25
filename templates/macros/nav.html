@@ -46,7 +46,13 @@
         {%- endif %}
     {%- endfor %}
     </ul>
-    {%- if locale == "zh" %}
+    {%- set_global has_untranslated = false %}
+    {%- for section in nav.sections %}
+        {%- for topic in section.topics %}
+            {%- if locale == "zh" and topic.zh == "" %}{% set_global has_untranslated = true %}{% endif %}
+        {%- endfor %}
+    {%- endfor %}
+    {%- if locale == "zh" and has_untranslated %}
     <p class="docs-menu-note">部分文档目前仅有<a href="{{ en_docs.path }}">英文版本</a>。</p>
     {%- endif %}
 </nav>
@@ -70,108 +76,119 @@
 {{ result | json_encode | safe }}
 {% endcomponent docs_topic_location %}
 
-{#- Language links, alternate redirect target and hreflang URLs for the current
-    page, rendered as JSON. Only real translations produce an alternate, so the
-    browser-language redirect never sends a reader to a docs index in place of
-    the article they opened. -#}
-{% component language_context(slug, path, locale, permalink, url_path) %}
+{#- Language links, hreflang URLs, and localized prompt metadata for the current
+    page, rendered as JSON. Driven entirely by _data/nav.yml so adding a new
+    language requires no template or script hardcoding. -#}
+{% component language_context(slug, path, permalink, url_path) %}
 {%- set nav = load_data(path="_data/nav.yml", format="yaml") -%}
-{%- set en_docs = get_section(path="topics/_index.md") -%}
-{%- set zh_docs = get_page(path="topics/zh-cn.md") -%}
-{%- set en_index_path = en_docs.path -%}
-{%- set zh_index_path = zh_docs.path -%}
-{%- set result = {
-    "current": locale,
-    "html_lang": "zh-CN" if locale == "zh" else "en",
-    "in_docs": false,
-    "en_url": url_path,
-    "zh_url": zh_index_path,
-    "alternate": "",
-    "alternate_url": "",
-    "hreflang_en": "",
-    "hreflang_zh": ""
-} -%}
-{%- if path | split(pat="/") | first == "topics" -%}
-    {%- if path == "topics/_index.md" -%}
-        {%- set_global result = {
-            "current": "en",
-            "html_lang": "en",
-            "in_docs": true,
-            "en_url": url_path,
-            "zh_url": zh_index_path,
-            "alternate": "zh",
-            "alternate_url": zh_index_path,
-            "hreflang_en": permalink,
-            "hreflang_zh": zh_docs.permalink
-        } -%}
-    {%- elif slug == "zh-cn" -%}
-        {%- set_global result = {
-            "current": "zh",
-            "html_lang": "zh-CN",
-            "in_docs": true,
-            "en_url": en_index_path,
-            "zh_url": url_path,
-            "alternate": "en",
-            "alternate_url": en_index_path,
-            "hreflang_en": en_docs.permalink,
-            "hreflang_zh": permalink
-        } -%}
-    {%- else -%}
-        {%- set found = false -%}
-        {%- set en_slug = "" -%}
-        {%- set zh_slug = "" -%}
-        {%- for section in nav.sections -%}
+{%- set_global default_lang = nav.languages | first -%}
+{%- for entry in nav.languages -%}
+    {%- if entry.default -%}
+        {%- set_global default_lang = entry -%}
+    {%- endif -%}
+{%- endfor -%}
+{%- set_global current_lang = default_lang -%}
+{%- for entry in nav.languages -%}
+    {%- set prefix_dash = entry.slug_prefix ~ "-" -%}
+    {%- if entry.slug_prefix != "" and (slug == entry.slug_prefix or slug is starting_with(pat=prefix_dash)) -%}
+        {%- set_global current_lang = entry -%}
+    {%- endif -%}
+{%- endfor -%}
+{%- set in_docs = path | split(pat="/") | first == "topics" -%}
+{%- set_global is_docs_index = false -%}
+{%- for entry in nav.languages -%}
+    {%- if path == entry.index_path -%}
+        {%- set_global is_docs_index = true -%}
+    {%- endif -%}
+{%- endfor -%}
+{%- set_global matched_topic = {} -%}
+{%- set_global found_topic = false -%}
+{%- if in_docs and not is_docs_index -%}
+    {%- for section in nav.sections -%}
+        {%- if not found_topic -%}
             {%- for topic in section.topics -%}
-                {%- if topic.en == slug or (topic.zh != "" and topic.zh == slug) -%}
-                    {%- set_global found = true -%}
-                    {%- set_global en_slug = topic.en -%}
-                    {%- set_global zh_slug = topic.zh -%}
+                {%- if not found_topic -%}
+                    {%- for entry in nav.languages -%}
+                        {%- set candidate = topic | get(key=entry.code, default="") -%}
+                        {%- if candidate != "" and candidate == slug -%}
+                            {%- set_global matched_topic = topic -%}
+                            {%- set_global found_topic = true -%}
+                        {%- endif -%}
+                    {%- endfor -%}
                 {%- endif -%}
             {%- endfor -%}
-        {%- endfor -%}
-        {%- if found and zh_slug != "" -%}
-            {%- set en_page = get_page(path="topics/" ~ en_slug ~ ".md") -%}
-            {%- set zh_page = get_page(path="topics/" ~ zh_slug ~ ".md") -%}
-            {%- if locale == "zh" -%}
-                {%- set_global result = {
-                    "current": "zh",
-                    "html_lang": "zh-CN",
-                    "in_docs": true,
-                    "en_url": en_page.path,
-                    "zh_url": url_path,
-                    "alternate": "en",
-                    "alternate_url": en_page.path,
-                    "hreflang_en": en_page.permalink,
-                    "hreflang_zh": permalink
-                } -%}
-            {%- else -%}
-                {%- set_global result = {
-                    "current": "en",
-                    "html_lang": "en",
-                    "in_docs": true,
-                    "en_url": url_path,
-                    "zh_url": zh_page.path,
-                    "alternate": "zh",
-                    "alternate_url": zh_page.path,
-                    "hreflang_en": permalink,
-                    "hreflang_zh": zh_page.permalink
-                } -%}
-            {%- endif -%}
-        {%- else -%}
-            {%- set_global result = {
-                "current": locale,
-                "html_lang": "zh-CN" if locale == "zh" else "en",
-                "in_docs": true,
-                "en_url": url_path if locale != "zh" else en_index_path,
-                "zh_url": zh_index_path,
-                "alternate": "",
-                "alternate_url": "",
-                "hreflang_en": permalink if locale != "zh" else "",
-                "hreflang_zh": ""
-            } -%}
+        {%- endif -%}
+    {%- endfor -%}
+{%- endif -%}
+{%- set_global languages_out = [] -%}
+{%- set_global en_url = url_path -%}
+{%- set_global zh_url = "" -%}
+{%- set_global hreflang_en = "" -%}
+{%- set_global hreflang_zh = "" -%}
+{%- for entry in nav.languages -%}
+    {%- if entry.index_path is ending_with(pat="_index.md") -%}
+        {%- set lang_idx = get_section(path=entry.index_path) -%}
+    {%- else -%}
+        {%- set lang_idx = get_page(path=entry.index_path) -%}
+    {%- endif -%}
+    {%- set_global target_url = lang_idx.path -%}
+    {%- set_global exact = false -%}
+    {%- set_global hreflang_url = "" -%}
+    {%- if entry.code == current_lang.code -%}
+        {%- set_global target_url = url_path -%}
+        {%- set_global exact = true -%}
+        {%- if in_docs -%}
+            {%- set_global hreflang_url = permalink -%}
+        {%- endif -%}
+    {%- elif is_docs_index -%}
+        {%- set_global target_url = lang_idx.path -%}
+        {%- set_global exact = true -%}
+        {%- set_global hreflang_url = lang_idx.permalink -%}
+    {%- elif found_topic -%}
+        {%- set target_slug = matched_topic | get(key=entry.code, default="") -%}
+        {%- if target_slug != "" -%}
+            {%- set target_page = get_page(path="topics/" ~ target_slug ~ ".md") -%}
+            {%- set_global target_url = target_page.path -%}
+            {%- set_global exact = true -%}
+            {%- set_global hreflang_url = target_page.permalink -%}
         {%- endif -%}
     {%- endif -%}
-{%- endif -%}
+    {%- if entry.code == "en" -%}
+        {%- set_global en_url = target_url -%}
+        {%- set_global hreflang_en = hreflang_url -%}
+    {%- elif entry.code == "zh" -%}
+        {%- set_global zh_url = target_url -%}
+        {%- set_global hreflang_zh = hreflang_url -%}
+    {%- endif -%}
+    {%- set prompt_action = entry.prompt.action_page if (exact and not is_docs_index) else entry.prompt.action_site -%}
+    {%- set item = {
+        "code": entry.code,
+        "html_lang": entry.html_lang,
+        "default": entry.default,
+        "matches": entry.matches,
+        "label": entry.label,
+        "short": entry.short,
+        "url": target_url,
+        "exact": exact,
+        "prompt": {
+            "message": entry.prompt.message,
+            "action": prompt_action,
+            "dismiss": entry.prompt.dismiss
+        }
+    } -%}
+    {%- set_global languages_out = [...languages_out, item] -%}
+{%- endfor -%}
+{%- set result = {
+    "current": current_lang.code,
+    "html_lang": current_lang.html_lang,
+    "default": default_lang.code,
+    "in_docs": in_docs,
+    "en_url": en_url,
+    "zh_url": zh_url,
+    "hreflang_en": hreflang_en,
+    "hreflang_zh": hreflang_zh,
+    "languages": languages_out
+} -%}
 {{ result | json_encode | safe }}
 {% endcomponent language_context %}
 

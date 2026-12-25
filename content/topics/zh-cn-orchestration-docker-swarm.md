@@ -86,4 +86,4 @@ docker volume rm volume_name
 - [Docker Swarm mode概述](https://docs.docker.com/engine/swarm/)
 - [OpenStor Docker快速入门](/topics/zh-cn/)
 - [使用Docker Compose部署OpenStor](/topics/zh-cn/)
-- [OpenStor纠删码快速入门](/topics/erasure/)
+- [OpenStor纠删码快速入门](/topics/zh-cn-erasure/)

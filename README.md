@@ -39,9 +39,9 @@ Search is built in CI after `zola build` with Pagefind. To try it locally, downl
 
 ## Language switching
 
-Documentation pages are available in English and Simplified Chinese. The header has an English / 中文 dropdown on the right, and documentation links between translated pages carry `hreflang` alternates. On a reader's first visit with no saved preference, `language.js` follows the browser/OS language (`navigator.languages`): Chinese locales redirect to the Chinese documentation when a translation exists; other locales stay on English. Clicking the switch stores the explicit choice in `localStorage`.
+Pages default to English, and supported languages (currently English and Simplified Chinese) are declared in `_data/nav.yml` along with their BCP-47 match patterns and localized prompt strings. The header has an English / 中文 dropdown on the right, and documentation links between translated pages carry `hreflang` alternates. When a reader's browser language (`navigator.languages`) matches a supported language that differs from the current page language, `language.js` displays a dismissible top suggestion banner written in that matched language without forcing a redirect. Selecting a language saves the preference in `localStorage`, and dismissing the banner remembers the choice so it does not reappear.
 
-The Chinese docs menu only lists translated pages in the selected language and links to the English index for pages that do not have translations yet.
+All documentation topics are maintained as English and Simplified Chinese pairs in `_data/nav.yml`.
 
 ## Checks
 

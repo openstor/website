@@ -9,7 +9,6 @@
 {%- elif page is defined and page.extra?.breadcrumb %}{% set breadcrumb = page.extra.breadcrumb %}
 {%- elif section is defined and section.extra?.breadcrumb %}{% set breadcrumb = section.extra.breadcrumb %}
 {%- endif -%}
-{%- set page_lang = "en" -%}
 {%- set page_slug = "" -%}
 {%- set page_path = "" -%}
 {%- set page_permalink = "/" -%}
@@ -19,13 +18,12 @@
   {%- set page_path = page.relative_path | default(value="") -%}
   {%- set page_permalink = page.permalink | default(value="/") -%}
   {%- set page_url_path = page.path | default(value="/") -%}
-  {%- if "zh-cn" in page.slug -%}{% set page_lang = "zh" %}{%- endif -%}
 {%- elif section is defined -%}
   {%- set page_path = section.relative_path | default(value="") -%}
   {%- set page_permalink = section.permalink | default(value="/") -%}
   {%- set page_url_path = section.path | default(value="/") -%}
 {%- endif -%}
-{%- set lang_json %}{{< language_context slug={page_slug} path={page_path} locale={page_lang} permalink={page_permalink} url_path={page_url_path} />}}{% endset -%}
+{%- set lang_json %}{{< language_context slug={page_slug} path={page_path} permalink={page_permalink} url_path={page_url_path} />}}{% endset -%}
 {%- set lang_ctx = load_data(literal=lang_json, format="json") -%}
 {%- set current_lang = lang_ctx.current -%}
 {%- set en_docs_section = get_section(path="topics/_index.md") -%}
@@ -33,15 +31,14 @@
 {%- set en_docs_url = en_docs_section.path -%}
 {%- set zh_docs_url = zh_docs_page.path -%}
 <!DOCTYPE html>
-<html lang="{{ lang_ctx.html_lang }}"
-  data-lang="{{ current_lang }}"
-  {%- if lang_ctx.alternate %} data-alternate-lang="{{ lang_ctx.alternate }}" data-alternate-url="{{ lang_ctx.alternate_url }}"{% endif %}>
+<html lang="{{ lang_ctx.html_lang }}" data-lang="{{ current_lang }}">
 {% include "includes/head.html" %}
 <body
   {%- if page is defined and page.extra?.sectionid -%} id="{{ page.extra.sectionid }}"{%- endif -%}
   {% if page is defined and page.extra?.body_class %} class="{{ page.extra.body_class }}"{% endif %}
   {% if section is defined and section.extra?.body_class %} class="{{ section.extra.body_class }}"{% endif %}
   >
+  <div id="lang-banner" class="lang-banner" hidden></div>
   <header class="site-header">
     <div class="site-container site-header-inner">
       <a href="/" class="site-brand" aria-label="OpenStor">
@@ -61,9 +58,9 @@
               <a href="/topics/{% if current_lang == 'zh' %}zh-cn-docker/{% else %}docker/{% endif %}">{% if current_lang == 'zh' %}Docker 快速入门{% else %}Docker quick start{% endif %}</a>
               <a href="/topics/{% if current_lang == 'zh' %}zh-cn-erasure/{% else %}erasure/{% endif %}">{% if current_lang == 'zh' %}纠删码{% else %}Erasure coding{% endif %}</a>
               <a href="/topics/{% if current_lang == 'zh' %}zh-cn-distributed/{% else %}distributed/{% endif %}">{% if current_lang == 'zh' %}分布式部署{% else %}Distributed deployment{% endif %}</a>
-              <a href="/topics/{% if current_lang == 'zh' %}zh-cn-kubernetes/{% else %}charts/{% endif %}">{% if current_lang == 'zh' %}Kubernetes 部署{% else %}Kubernetes &amp; Helm{% endif %}</a>
-              <a href="/topics/migrator/">{% if current_lang == 'zh' %}迁移指南（英文）{% else %}Migration from MinIO{% endif %}</a>
-              <a href="/topics/cli-sdk/">{% if current_lang == 'zh' %}CLI 与 SDK（英文）{% else %}CLI &amp; SDK{% endif %}</a>
+              <a href="/topics/{% if current_lang == 'zh' %}zh-cn-charts/{% else %}charts/{% endif %}">{% if current_lang == 'zh' %}Kubernetes 与 Helm{% else %}Kubernetes &amp; Helm{% endif %}</a>
+              <a href="/topics/{% if current_lang == 'zh' %}zh-cn-migrator/{% else %}migrator/{% endif %}">{% if current_lang == 'zh' %}迁移指南{% else %}Migration from MinIO{% endif %}</a>
+              <a href="/topics/{% if current_lang == 'zh' %}zh-cn-cli-sdk/{% else %}cli-sdk/{% endif %}">{% if current_lang == 'zh' %}CLI 与 SDK{% else %}CLI &amp; SDK{% endif %}</a>
             </div>
           </details>
 
@@ -75,8 +72,8 @@
             <div class="site-nav-panel">
               <a href="/topics/{% if current_lang == 'zh' %}zh-cn-config/{% else %}config/{% endif %}">{% if current_lang == 'zh' %}配置{% else %}Configuration{% endif %}</a>
               <a href="/topics/{% if current_lang == 'zh' %}zh-cn-tls/{% else %}tls/{% endif %}">{% if current_lang == 'zh' %}TLS 证书{% else %}TLS certificates{% endif %}</a>
-              <a href="/topics/metrics/">{% if current_lang == 'zh' %}指标与 Prometheus（英文）{% else %}Metrics &amp; Prometheus{% endif %}</a>
-              <a href="/topics/healthcheck/">{% if current_lang == 'zh' %}健康检查（英文）{% else %}Health checks{% endif %}</a>
+              <a href="/topics/{% if current_lang == 'zh' %}zh-cn-metrics/{% else %}metrics/{% endif %}">{% if current_lang == 'zh' %}指标与 Prometheus{% else %}Metrics &amp; Prometheus{% endif %}</a>
+              <a href="/topics/{% if current_lang == 'zh' %}zh-cn-healthcheck/{% else %}healthcheck/{% endif %}">{% if current_lang == 'zh' %}健康检查{% else %}Health checks{% endif %}</a>
               <a href="/topics/{% if current_lang == 'zh' %}zh-cn-bucket-lifecycle/{% else %}lifecycle/{% endif %}">{% if current_lang == 'zh' %}生命周期{% else %}Lifecycle &amp; ILM{% endif %}</a>
               <a href="/topics/{% if current_lang == 'zh' %}zh-cn-bucket-replication/{% else %}replication/{% endif %}">{% if current_lang == 'zh' %}复制{% else %}Replication{% endif %}</a>
             </div>
@@ -133,9 +130,9 @@
             <p class="site-footer-heading">{% if current_lang == 'zh' %}文档{% else %}Documentation{% endif %}</p>
             <a href="{% if current_lang == 'zh' %}{{ zh_docs_url }}{% else %}{{ en_docs_url }}{% endif %}">{% if current_lang == 'zh' %}文档索引{% else %}Documentation index{% endif %}</a>
             <a href="/topics/{% if current_lang == 'zh' %}zh-cn-docker/{% else %}docker/{% endif %}">{% if current_lang == 'zh' %}Docker 快速入门{% else %}Docker quick start{% endif %}</a>
-            <a href="/topics/{% if current_lang == 'zh' %}zh-cn-kubernetes/{% else %}charts/{% endif %}">Kubernetes &amp; Helm</a>
-            <a href="/topics/migrator/">{% if current_lang == 'zh' %}迁移指南（英文）{% else %}Migration from MinIO{% endif %}</a>
-            <a href="/topics/cli-sdk/">{% if current_lang == 'zh' %}CLI 与 SDK（英文）{% else %}CLI &amp; SDK{% endif %}</a>
+            <a href="/topics/{% if current_lang == 'zh' %}zh-cn-charts/{% else %}charts/{% endif %}">Kubernetes &amp; Helm</a>
+            <a href="/topics/{% if current_lang == 'zh' %}zh-cn-migrator/{% else %}migrator/{% endif %}">{% if current_lang == 'zh' %}迁移指南{% else %}Migration from MinIO{% endif %}</a>
+            <a href="/topics/{% if current_lang == 'zh' %}zh-cn-cli-sdk/{% else %}cli-sdk/{% endif %}">{% if current_lang == 'zh' %}CLI 与 SDK{% else %}CLI &amp; SDK{% endif %}</a>
           </div>
           <div class="site-footer-group">
             <p class="site-footer-heading">{% if current_lang == 'zh' %}项目{% else %}Project{% endif %}</p>

@@ -6,7 +6,7 @@ description = "Bucket replication is designed to replicate selected objects in a
 Bucket replication is designed to replicate selected objects in a bucket to a destination bucket.
 存储桶复制功能可以把存储桶中选中的对象复制到目标存储桶。
 
-要想复制一个存储桶上的对象,到同一集群或者不同集群的目标站点上的目标存储桶中，首先要为源存储桶和目标存储桶启用[版本控制功能](/topics/versioning/)。最后，需要在源OpenStor服务器上配置目标站点和目标存储桶。
+要想复制一个存储桶上的对象,到同一集群或者不同集群的目标站点上的目标存储桶中，首先要为源存储桶和目标存储桶启用[版本控制功能](/topics/zh-cn-bucket-versioning/)。最后，需要在源OpenStor服务器上配置目标站点和目标存储桶。
 
 ##  强调
 - 和AWS S3不同，OpenStor的源存储桶和目标存储桶名字可以一样，可处理各种情况，例如*Splunk*，*Veeam*站点到站点*DR*。
@@ -83,5 +83,5 @@ Replication configuration applied successfully to myopenstor/srcbucket.
 ![head](/docs-assets/zh_CN/bucket/replication/HEAD_bucket_replication.png)
 
 ## 进一步探索
-- [OpenStor存储桶版本控制实现](/topics/versioning/)
+- [OpenStor存储桶版本控制实现](/topics/zh-cn-bucket-versioning/)
 - [OpenStor客户端快速入门指南](https://github.com/openstor/openstor-cli#readme)

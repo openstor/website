@@ -132,6 +132,124 @@ a:hover {
   border: 0;
 }
 
+// ── Language suggestion banner ──────────────────────────────────────────────
+// Deep slate-blue surface tuned for the #171717 dark shell: clearly distinct
+// from the charcoal header while staying aligned with OpenStor's blue accent.
+.lang-banner {
+  border-bottom: 1px solid rgba(96, 165, 250, 0.28);
+  background: linear-gradient(90deg, #10203a 0%, #152b4d 50%, #10203a 100%);
+  color: #e2e8f0;
+  font-size: 1.35rem;
+  line-height: 1.4;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.lang-banner-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
+  min-height: 4rem;
+  padding-top: 0.7rem;
+  padding-bottom: 0.7rem;
+}
+
+.lang-banner-content {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  min-width: 0;
+}
+
+.lang-banner-icon {
+  width: 1.6rem;
+  height: 1.6rem;
+  flex: none;
+  color: var(--os-blue-400);
+}
+
+.lang-banner-message {
+  color: #e2e8f0;
+  font-weight: 500;
+}
+
+.lang-banner-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 1rem;
+  border: 1px solid rgba(96, 165, 250, 0.45);
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.22);
+  color: #eff6ff !important;
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    border-color: rgba(147, 197, 253, 0.75);
+    background: rgba(59, 130, 246, 0.38);
+    color: #fff !important;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--os-blue-300);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.lang-banner-arrow {
+  display: inline-block;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.lang-banner-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.8rem;
+  height: 2.8rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: rgba(219, 234, 254, 0.72);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--os-blue-300);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.lang-banner-close-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
 // ── Header / navigation ─────────────────────────────────────────────────────
 .site-header {
   position: sticky;
