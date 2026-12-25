@@ -18,29 +18,20 @@
 {%- set page_lang = "zh" if "zh-cn" in page.slug else "en" -%}
 {%- set zh_docs_page = get_page(path="topics/zh-cn.md") -%}
 {%- set en_docs_section = get_section(path="topics/_index.md") -%}
-<nav class="breadcrumbs" aria-label="{% if page_lang == 'zh' %}面包屑导航{% else %}Breadcrumb{% endif %}">
-    <ul class="breadcrumb-list">
-        <li class="breadcrumb-item">
-            <a href="{% if page_lang == 'zh' %}{{ zh_docs_page.path }}{% else %}{{ en_docs_section.path }}{% endif %}" class="breadcrumb-link">{% if page_lang == 'zh' %}文档{% else %}Documentation{% endif %}</a>
-        </li>
-        {% if section_title %}
-        <li class="breadcrumb-item">
-            <img src="/img/caret-right.svg" alt="" width="8" height="10"/>
-            {{ section_title }}
-        </li>
-        {% endif %}
-        <li class="breadcrumb-item breadcrumb-current" aria-current="page">
-            <img src="/img/caret-right.svg" alt="" width="8" height="10"/>
-            {{ page.title }}
-        </li>
-    </ul>
+<nav class="docs-breadcrumbs" aria-label="{% if page_lang == 'zh' %}面包屑导航{% else %}Breadcrumb{% endif %}">
+    <a href="{% if page_lang == 'zh' %}{{ zh_docs_page.path }}{% else %}{{ en_docs_section.path }}{% endif %}">{% if page_lang == 'zh' %}文档{% else %}Documentation{% endif %}</a>
+    {% if section_title %}<span aria-hidden="true">/</span><span>{{ section_title }}</span>{% endif %}
+    <span aria-hidden="true">/</span><span class="docs-breadcrumb-current">{{ page.title }}</span>
 </nav>
 {% endblock breadcrumbs %}
 
 {% block main_content %}
 {%- set page_lang = "zh" if "zh-cn" in page.slug else "en" -%}
 <h1 class="docs-page-title">{{ page.title }}</h1>
+<div class="docs-title-rule" aria-hidden="true"></div>
+<div class="docs-prose">
 {{ page.content | safe }}
+</div>
 <div class="edit_box">
     {% if page_lang == 'zh' %}
     发现错误？<a href="{{ config.extra.docs_edit_base }}{{ page.slug }}.md">在 GitHub 上更新此页面！</a>

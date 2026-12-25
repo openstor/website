@@ -42,82 +42,113 @@
   {% if page is defined and page.extra?.body_class %} class="{{ page.extra.body_class }}"{% endif %}
   {% if section is defined and section.extra?.body_class %} class="{{ section.extra.body_class }}"{% endif %}
   >
-  <div class="header">
-    <div class="width-limiter">
-      <a href="/" class="logo">
-        <img src="/img/openstor-horizontal.svg" alt="OpenStor Logo" width="170" height="39"/>
+  <header class="site-header">
+    <div class="site-container site-header-inner">
+      <a href="/" class="site-brand" aria-label="OpenStor">
+        <img src="/img/openstor-mark.svg" alt="" width="44" height="44" class="site-brand-mark"/>
+        <span class="site-brand-name">OpenStor</span>
       </a>
-      <div class="header-nav">
-      <nav role="navigation" aria-label="{% if current_lang == 'zh' %}主导航{% else %}Main{% endif %}">
-        <a role="menuitem" href="https://github.com/openstor/openstor/releases" target="_blank">{% if current_lang == 'zh' %}下载{% else %}Download{% endif %}</a>
+      <nav class="site-nav" id="site-nav" aria-label="{% if current_lang == 'zh' %}主导航{% else %}Main{% endif %}">
+        <div class="site-nav-links">
+          <a class="site-nav-link" href="{% if current_lang == 'zh' %}{{ zh_docs_url }}{% else %}{{ en_docs_url }}{% endif %}">{% if current_lang == 'zh' %}文档{% else %}Docs{% endif %}</a>
 
-        <div class="has-submenu">
-          <a role="menuitem" href="{% if current_lang == 'zh' %}{{ zh_docs_url }}{% else %}/topics/{% endif %}">{% if current_lang == 'zh' %}文档{% else %}Documentation{% endif %}</a>
-          <div class="submenu">
-            <a role="menuitem" href="{% if current_lang == 'zh' %}{{ zh_docs_url }}{% else %}/topics/{% endif %}">{% if current_lang == 'zh' %}文档分类{% else %}Documentation by Topic{% endif %}</a>
-            <a role="menuitem" href="/topics/{% if current_lang == 'zh' %}zh-cn-kubernetes/{% else %}charts/{% endif %}">Kubernetes &amp; Helm</a>
-            <a role="menuitem" href="/topics/migrator/">{% if current_lang == 'zh' %}迁移指南（英文）{% else %}Migration Guide{% endif %}</a>
-            <a role="menuitem" href="/topics/cli-sdk/">{% if current_lang == 'zh' %}CLI 与 SDK（英文）{% else %}CLI &amp; SDK{% endif %}</a>
-          </div>
+          <details class="site-nav-dropdown">
+            <summary class="site-nav-link">
+              {% if current_lang == 'zh' %}指南{% else %}Guides{% endif %}
+              <svg class="site-nav-caret" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
+            </summary>
+            <div class="site-nav-panel">
+              <a href="/topics/{% if current_lang == 'zh' %}zh-cn-docker/{% else %}docker/{% endif %}">{% if current_lang == 'zh' %}Docker 快速入门{% else %}Docker quick start{% endif %}</a>
+              <a href="/topics/{% if current_lang == 'zh' %}zh-cn-erasure/{% else %}erasure/{% endif %}">{% if current_lang == 'zh' %}纠删码{% else %}Erasure coding{% endif %}</a>
+              <a href="/topics/{% if current_lang == 'zh' %}zh-cn-distributed/{% else %}distributed/{% endif %}">{% if current_lang == 'zh' %}分布式部署{% else %}Distributed deployment{% endif %}</a>
+              <a href="/topics/{% if current_lang == 'zh' %}zh-cn-kubernetes/{% else %}charts/{% endif %}">{% if current_lang == 'zh' %}Kubernetes 部署{% else %}Kubernetes &amp; Helm{% endif %}</a>
+              <a href="/topics/migrator/">{% if current_lang == 'zh' %}迁移指南（英文）{% else %}Migration from MinIO{% endif %}</a>
+              <a href="/topics/cli-sdk/">{% if current_lang == 'zh' %}CLI 与 SDK（英文）{% else %}CLI &amp; SDK{% endif %}</a>
+            </div>
+          </details>
+
+          <details class="site-nav-dropdown">
+            <summary class="site-nav-link">
+              {% if current_lang == 'zh' %}运维{% else %}Operations{% endif %}
+              <svg class="site-nav-caret" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
+            </summary>
+            <div class="site-nav-panel">
+              <a href="/topics/{% if current_lang == 'zh' %}zh-cn-config/{% else %}config/{% endif %}">{% if current_lang == 'zh' %}配置{% else %}Configuration{% endif %}</a>
+              <a href="/topics/{% if current_lang == 'zh' %}zh-cn-tls/{% else %}tls/{% endif %}">{% if current_lang == 'zh' %}TLS 证书{% else %}TLS certificates{% endif %}</a>
+              <a href="/topics/metrics/">{% if current_lang == 'zh' %}指标与 Prometheus（英文）{% else %}Metrics &amp; Prometheus{% endif %}</a>
+              <a href="/topics/healthcheck/">{% if current_lang == 'zh' %}健康检查（英文）{% else %}Health checks{% endif %}</a>
+              <a href="/topics/{% if current_lang == 'zh' %}zh-cn-bucket-lifecycle/{% else %}lifecycle/{% endif %}">{% if current_lang == 'zh' %}生命周期{% else %}Lifecycle &amp; ILM{% endif %}</a>
+              <a href="/topics/{% if current_lang == 'zh' %}zh-cn-bucket-replication/{% else %}replication/{% endif %}">{% if current_lang == 'zh' %}复制{% else %}Replication{% endif %}</a>
+            </div>
+          </details>
+
+          <a class="site-nav-link" href="https://github.com/openstor/openstor/releases" target="_blank" rel="noopener noreferrer">{% if current_lang == 'zh' %}下载{% else %}Download{% endif %}</a>
         </div>
-        <div id="site-search"></div>
-        {% include "includes/search-modal.html" %}
-        <a role="menuitem" href="{{ config.extra.github_org }}" target="_blank" class="github-button">
-          <img src="/img/IconGithub.svg" alt="GitHub Icon" width="16" height="16" />
-          GitHub
-        </a>
+
+        <div class="site-nav-actions">
+          <div id="site-search"></div>
+          {% include "includes/search-modal.html" %}
+          <details class="lang-switch">
+            <summary aria-label="{% if current_lang == 'zh' %}切换语言{% else %}Switch language{% endif %}">
+              <span>{% if current_lang == 'zh' %}中文{% else %}English{% endif %}</span>
+              <svg class="lang-switch-caret" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
+            </summary>
+            <div class="lang-switch-menu">
+              {% if current_lang == 'en' %}
+              <a href="{{ lang_ctx.zh_url }}" lang="zh-CN" hreflang="zh-CN" data-lang="zh"
+                 title="{% if not lang_ctx.hreflang_zh %}简体中文（本页暂无译文）{% else %}简体中文{% endif %}">中文</a>
+              {% else %}
+              <a href="{{ lang_ctx.en_url }}" lang="en" hreflang="en" data-lang="en">English</a>
+              {% endif %}
+            </div>
+          </details>
+          <a class="site-icon-link" href="{{ config.extra.github_org }}" target="_blank" rel="noopener noreferrer" aria-label="OpenStor on GitHub" title="GitHub">
+            {% include "includes/github-icon.html" %}
+          </a>
+        </div>
       </nav>
-        <div class="lang-switch" role="group" aria-label="{% if current_lang == 'zh' %}语言{% else %}Language{% endif %}">
-          <a href="{{ lang_ctx.en_url }}" lang="en" hreflang="en" data-lang="en" title="English"
-             class="lang-switch-option{% if current_lang == 'en' %} is-current{% endif %}"{% if current_lang == 'en' %} aria-current="true"{% endif %}>EN</a>
-          <a href="{{ lang_ctx.zh_url }}" lang="zh-CN" hreflang="zh-CN" data-lang="zh"
-             title="{% if current_lang == 'en' and not lang_ctx.hreflang_zh %}简体中文（本页暂无译文）{% else %}简体中文{% endif %}"
-             class="lang-switch-option{% if current_lang == 'zh' %} is-current{% endif %}"{% if current_lang == 'zh' %} aria-current="true"{% endif %}>中文</a>
-        </div>
-      </div>
-      <div role="button"
-        class="btn-menu"
-        onclick="window.toggleHeaderMenu();"
-      ></div>
+      <button type="button" class="site-nav-toggle" onclick="window.toggleHeaderMenu();" aria-label="{% if current_lang == 'zh' %}打开导航菜单{% else %}Toggle navigation{% endif %}">
+        <span></span><span></span><span></span>
+      </button>
     </div>
-  </div>
+  </header>
   {%- if page_name %}{% set search_title = page_name %}{% else %}{% set search_title = name_prefix %}{% endif %}
   <div class="body" data-pagefind-meta="title:{{ search_title }}">
       <span hidden data-pagefind-filter="exact_title:{{ search_title | lower }}"></span>
       {%- if breadcrumb %}<span hidden data-pagefind-filter="breadcrumb:{{ breadcrumb }}"></span>{% endif %}
       {% block content %}{% endblock %}
   </div>
-  <div class="footer">
-      <div class="row">
-        <div class="col col-6 icon-links">
-          <a href="{{ config.extra.github_org }}" target="_blank">
-            <img src="/img/IconGithub.svg" alt="GitHub Icon" width="20" height="20" />
-            GitHub
+  <footer class="site-footer">
+    <div class="site-container site-footer-inner">
+      <div class="site-footer-top">
+        <div class="site-footer-brand">
+          <a href="/" class="site-brand" aria-label="OpenStor">
+            <img src="/img/openstor-mark.svg" alt="" width="40" height="40" class="site-brand-mark"/>
+            <span class="site-brand-name">OpenStor</span>
           </a>
-          <a href="https://github.com/openstor/openstor" target="_blank">
-            <img src="/img/IconGithub.svg" alt="Server Icon" width="20" height="20" />
-            OpenStor Server
-          </a>
-          <a href="https://github.com/openstor/charts" target="_blank">
-            <img src="/img/IconGithub.svg" alt="Charts Icon" width="20" height="20" />
-            OpenStor Charts
-          </a>
-          <a href="https://github.com/openstor/migrator" target="_blank">
-            <img src="/img/IconGithub.svg" alt="Migrator Icon" width="20" height="20" />
-            OpenStor Migrator
-          </a>
+          <p>{% if current_lang == 'zh' %}开源 S3 兼容对象存储服务端，支持单节点 FS 与分布式纠删码部署。{% else %}Open source S3-compatible object storage server with single-node FS and distributed Erasure deployments.{% endif %}</p>
         </div>
-        <div class="col col-6 links">
-          <a href="{% if current_lang == 'zh' %}{{ zh_docs_url }}{% else %}/topics/{% endif %}">{% if current_lang == 'zh' %}文档{% else %}Documentation{% endif %}</a>
-          <a href="/topics/{% if current_lang == 'zh' %}zh-cn-kubernetes/{% else %}charts/{% endif %}">Kubernetes &amp; Helm</a>
-          <a href="/topics/migrator/">{% if current_lang == 'zh' %}迁移（英文）{% else %}Migration{% endif %}</a>
-          <a href="https://github.com/openstor/openstor/blob/main/LICENSE" target="_blank">{% if current_lang == 'zh' %}许可证{% else %}License{% endif %}</a>
-          <a href="https://github.com/openstor/website/blob/main/NOTICE" target="_blank">{% if current_lang == 'zh' %}声明{% else %}Notice{% endif %}</a>
+        <div class="site-footer-links">
+          <div class="site-footer-group">
+            <p class="site-footer-heading">{% if current_lang == 'zh' %}文档{% else %}Documentation{% endif %}</p>
+            <a href="{% if current_lang == 'zh' %}{{ zh_docs_url }}{% else %}{{ en_docs_url }}{% endif %}">{% if current_lang == 'zh' %}文档索引{% else %}Documentation index{% endif %}</a>
+            <a href="/topics/{% if current_lang == 'zh' %}zh-cn-docker/{% else %}docker/{% endif %}">{% if current_lang == 'zh' %}Docker 快速入门{% else %}Docker quick start{% endif %}</a>
+            <a href="/topics/{% if current_lang == 'zh' %}zh-cn-kubernetes/{% else %}charts/{% endif %}">Kubernetes &amp; Helm</a>
+            <a href="/topics/migrator/">{% if current_lang == 'zh' %}迁移指南（英文）{% else %}Migration from MinIO{% endif %}</a>
+            <a href="/topics/cli-sdk/">{% if current_lang == 'zh' %}CLI 与 SDK（英文）{% else %}CLI &amp; SDK{% endif %}</a>
+          </div>
+          <div class="site-footer-group">
+            <p class="site-footer-heading">{% if current_lang == 'zh' %}项目{% else %}Project{% endif %}</p>
+            <a href="{{ config.extra.github_org }}" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href="https://github.com/openstor/openstor" target="_blank" rel="noopener noreferrer">OpenStor Server</a>
+            <a href="https://github.com/openstor/charts" target="_blank" rel="noopener noreferrer">OpenStor Charts</a>
+            <a href="https://github.com/openstor/migrator" target="_blank" rel="noopener noreferrer">OpenStor Migrator</a>
+            <a href="https://github.com/openstor/openstor-cli" target="_blank" rel="noopener noreferrer">OpenStor CLI</a>
+            <a href="https://github.com/openstor/openstor-sdk" target="_blank" rel="noopener noreferrer">OpenStor SDK</a>
+          </div>
         </div>
       </div>
-    </div>
-    <div class="footer">
-      <div class="footer_bottom">
+      <div class="site-footer-bottom">
         {% if current_lang == 'zh' %}
         <p>&copy; OpenStor 贡献者。Apache-2.0 许可。</p>
         <p>OpenStor 是独立维护的 S3 兼容对象存储项目。</p>
@@ -125,7 +156,13 @@
         <p>&copy; OpenStor contributors. Apache-2.0 licensed.</p>
         <p>OpenStor is an independently maintained S3-compatible object storage project.</p>
         {% endif %}
+        <p class="site-footer-legal">
+          <a href="https://github.com/openstor/openstor/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">{% if current_lang == 'zh' %}许可证{% else %}License{% endif %}</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://github.com/openstor/website/blob/main/NOTICE" target="_blank" rel="noopener noreferrer">{% if current_lang == 'zh' %}声明{% else %}Notice{% endif %}</a>
+        </p>
       </div>
     </div>
+  </footer>
 </body>
 </html>

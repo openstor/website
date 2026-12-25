@@ -14,6 +14,10 @@ sections:
   - id: get-started
     title_en: Get started
     title_zh: 入门
+    summary_en: "Run OpenStor with Docker, configure environment variables and TLS certificates, and connect CLI or S3 clients."
+    summary_zh: "使用 Docker 运行 OpenStor，配置环境变量与 TLS 证书，并连接 CLI 或 S3 客户端。"
+    landing_en: "docker"
+    landing_zh: "zh-cn-docker"
     topics:
       - en: docker
         zh: zh-cn-docker
@@ -27,6 +31,10 @@ sections:
   - id: deploy
     title_en: Deploy
     title_zh: 部署
+    summary_en: "Kubernetes Helm chart, platform guides, Docker Compose and Swarm, kernel tuning, and chroot deployment."
+    summary_zh: "Kubernetes Helm Chart、平台部署指南、Docker Compose 与 Swarm、内核调优和 chroot 部署。"
+    landing_en: "kubernetes"
+    landing_zh: "zh-cn-kubernetes"
     topics:
       - en: kubernetes
         zh: zh-cn-kubernetes
@@ -48,6 +56,10 @@ sections:
   - id: storage
     title_en: Storage
     title_zh: 存储
+    summary_en: "Reed-Solomon erasure coding, storage classes, distributed topologies, capacity sizing, and compression."
+    summary_zh: "Reed-Solomon 纠删码、存储类型、分布式拓扑、容量规划与压缩。"
+    landing_en: "erasure"
+    landing_zh: "zh-cn-erasure"
     topics:
       - en: erasure
         zh: zh-cn-erasure
@@ -63,6 +75,10 @@ sections:
   - id: migrate
     title_en: Migrate
     title_zh: 迁移
+    summary_en: "Offline conversion of supported MinIO Erasure XL deployments to OpenStor OSXL 1.0."
+    summary_zh: "将受支持的 MinIO Erasure XL 部署离线转换为 OpenStor OSXL 1.0。"
+    landing_en: "migrator"
+    landing_zh: "migrator"
     topics:
       - en: migrator
         zh: ""
@@ -70,6 +86,10 @@ sections:
   - id: identity
     title_en: Identity and security
     title_zh: 身份与安全
+    summary_en: "Native IAM and OIDC, STS temporary credentials, multi-tenancy, and local SSE-S3 and SSE-C encryption."
+    summary_zh: "原生 IAM 与 OIDC、STS 临时凭据、多租户，以及本地 SSE-S3 与 SSE-C 加密。"
+    landing_en: "multi-user"
+    landing_zh: "zh-cn-multi-tenancy"
     topics:
       - en: multi-user
         zh: ""
@@ -97,6 +117,10 @@ sections:
   - id: bucket-features
     title_en: Bucket features
     title_zh: 存储桶功能
+    summary_en: "Versioning, lifecycle and ILM, replication, Webhook notifications, Object Lock retention, and quotas."
+    summary_zh: "版本控制、生命周期与 ILM、复制、Webhook 通知、对象锁定保留与配额。"
+    landing_en: "versioning"
+    landing_zh: "zh-cn-bucket-versioning"
     topics:
       - en: versioning
         zh: zh-cn-bucket-versioning
@@ -114,6 +138,10 @@ sections:
   - id: operations
     title_en: Operations
     title_zh: 运维
+    summary_en: "Prometheus metrics, health checks, logging, debugging, throttling, and server limits."
+    summary_zh: "Prometheus 指标、健康检查、日志、调试、限流与服务限制。"
+    landing_en: "metrics"
+    landing_zh: "zh-cn-openstor-limits"
     topics:
       - en: metrics
         zh: ""
@@ -137,6 +165,10 @@ sections:
   - id: contribute
     title_en: Contribute
     title_zh: 贡献
+    summary_en: "Build from source with Docker and follow release publication and promotion procedures."
+    summary_zh: "使用 Docker 从源码构建，并遵循发布与稳定版推广流程。"
+    landing_en: "releasing"
+    landing_zh: "zh-cn-releasing"
     topics:
       - en: docker-build
         zh: ""

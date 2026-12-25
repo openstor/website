@@ -6,65 +6,161 @@ body_class = "homepage"
 sectionid = "homepage"
 
 [extra.hero]
-headings = ["S3-COMPATIBLE.", "OPEN SOURCE, FOREVER."]
-subtitle = "OpenStor is an open source (Apache-2.0) S3-compatible object storage server written in Go. It supports single-node FS and multi-node distributed Erasure with multiple server pools, local encryption, IAM and OIDC, bucket versioning, lifecycle, replication, and persistent Webhook notifications."
-button_text = "GET STARTED"
-button_url = "/topics/"
-secondary_button_text = "KUBERNETES & HELM"
+eyebrow = "Open source S3-compatible object storage"
+subtitle = "Erasure-coded object storage with IAM, OIDC, and multi-pool scale"
+description = "OpenStor is an Apache-2.0 S3-compatible object storage server written in Go. Run a single-node FS server locally or a distributed Erasure cluster with 4–16 drive erasure sets, local encryption, IAM and OIDC, lifecycle, replication, and Webhook notifications."
+primary_button_text = "Get Started"
+primary_button_url = "/topics/docker/"
+secondary_button_text = "Kubernetes & Helm"
 secondary_button_url = "/topics/charts/"
-
-[extra.release]
-title = "OpenStor RELEASE.2026-12-15T19-14-38Z"
-date = "December 15, 2026"
-url = "https://github.com/openstor/openstor/releases"
-highlights = [
-  "FS and static-endpoint distributed Erasure with multiple server pools.",
-  "IAM, OIDC, STS, service accounts, bucket versioning, object lock, lifecycle, replication, and Webhook notifications.",
-  "Local master-key SSE-S3 and SSE-C encryption, plus a namespaced Helm chart for Kubernetes.",
-  "Standalone OpenStor Migrator converts supported MinIO Erasure XL deployments to OSXL 1.0.",
+tertiary_button_text = "View Docs"
+tertiary_button_url = "/topics/"
+badges = [
+  "Apache-2.0",
+  "S3 API + AWS SigV4",
+  "4–16 drive erasure sets",
+  "Local SSE-S3 / SSE-C",
+  "Namespaced Helm chart",
+  "MinIO migration path",
 ]
 
-[[extra.sidebar]]
-title = "Documentation"
-[[extra.sidebar.links]]
-title = "Documentation by topic"
-url = "/topics/"
-[[extra.sidebar.links]]
-title = "Kubernetes & Helm"
-url = "/topics/charts/"
-[[extra.sidebar.links]]
-title = "Migration from MinIO"
-url = "/topics/migrator/"
-[[extra.sidebar.links]]
-title = "Distributed Erasure"
-url = "/topics/distributed/"
-[[extra.sidebar.links]]
-title = "CLI & SDK"
-url = "/topics/cli-sdk/"
-[extra.sidebar.more]
-title = "All documentation"
-url = "/topics/"
+[extra.quickstart]
+eyebrow = "Quick start"
+title = "Run OpenStor locally"
+note = "Requires Docker Engine or Docker Desktop with Linux containers. Configure non-default root credentials before starting the server."
+command = '''export OPENSTOR_ROOT_USER=openstor-admin
+OPENSTOR_ROOT_PASSWORD="$(openssl rand -hex 32)"
+export OPENSTOR_ROOT_PASSWORD
 
-[[extra.sidebar]]
-title = "Project repositories"
-[[extra.sidebar.links]]
-title = "openstor/openstor"
-url = "https://github.com/openstor/openstor"
-[[extra.sidebar.links]]
-title = "openstor/charts"
-url = "https://github.com/openstor/charts"
-[[extra.sidebar.links]]
-title = "openstor/migrator"
-url = "https://github.com/openstor/migrator"
-[[extra.sidebar.links]]
-title = "openstor/openstor-cli"
-url = "https://github.com/openstor/openstor-cli"
-[[extra.sidebar.links]]
-title = "openstor/openstor-sdk"
-url = "https://github.com/openstor/openstor-sdk"
-[extra.sidebar.more]
-title = "All repos in the OpenStor GitHub organization"
-url = "https://github.com/openstor"
+docker volume create openstor-data
+docker run -d --name openstor \
+  -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 \
+  -e OPENSTOR_ROOT_USER -e OPENSTOR_ROOT_PASSWORD \
+  --mount source=openstor-data,target=/data \
+  openstor/openstor:latest server --console-address ":9001" /data'''
+endpoint_note = "S3 endpoint: http://127.0.0.1:9000 · Admin endpoint: http://127.0.0.1:9001"
+link_text = "Docker quick start"
+link_url = "/topics/docker/"
+
+[extra.release]
+title = "Latest release"
+heading = "What's new in this release"
+description = "Erasure, security, Kubernetes, and migration release notes are published on GitHub."
+link_text = "Explore releases"
+link_url = "https://github.com/openstor/openstor/releases"
+
+[[extra.release_cards]]
+eyebrow = "Storage"
+title = "Single-node FS and distributed Erasure"
+description = "Static-endpoint distributed Erasure with multiple server pools. Objects are protected by parity shards and checksums inside 4–16 drive erasure sets."
+link_text = "Distributed deployment"
+link_url = "/topics/distributed/"
+
+[[extra.release_cards]]
+eyebrow = "Security & identity"
+title = "IAM, OIDC, STS, and local encryption"
+description = "Native IAM and OIDC, service accounts, temporary credentials, and local master-key SSE-S3 and SSE-C encryption."
+link_text = "Encryption guide"
+link_url = "/topics/security/"
+
+[[extra.release_cards]]
+eyebrow = "Kubernetes"
+title = "Namespaced Helm chart"
+description = "Deploys one StatefulSet, headless and client Services, and an optional PodDisruptionBudget. No CRDs, operator, or implicit bucket and user creation."
+link_text = "Chart guide"
+link_url = "/topics/charts/"
+
+[extra.capabilities_intro]
+eyebrow = "Capabilities"
+title = "Core features for object storage workloads"
+description = "From single-node FS to multi-pool Erasure, built for S3 operations."
+
+[[extra.capabilities]]
+eyebrow = "Erasure"
+title = "Reed-Solomon object protection"
+description = "Each object is written to one erasure set with data and parity shards plus HighwayHash checksums. Healing repairs missing or corrupt shards when enough healthy shards remain."
+highlights = ["4–16 drives per set", "HighwayHash checksums"]
+icon = "erasure"
+link_text = "Read the erasure guide"
+link_url = "/topics/erasure/"
+
+[[extra.capabilities]]
+eyebrow = "Interfaces"
+title = "S3 API and native clients"
+description = "Use any S3 client that supports AWS SigV4, including AWS CLI and SDKs and rclone, or the project CLI and Go SDK."
+highlights = ["AWS SigV4", "openstor-cli + Go SDK"]
+icon = "clients"
+link_text = "CLI and SDK"
+link_url = "/topics/cli-sdk/"
+
+[[extra.capabilities]]
+eyebrow = "Identity"
+title = "IAM, OIDC, and STS"
+description = "Native IAM and OIDC, service accounts, temporary credentials through STS, and multi-tenant isolation."
+highlights = ["Native IAM + OIDC", "STS temporary credentials"]
+icon = "identity"
+link_text = "Identity guides"
+link_url = "/topics/multi-user/"
+
+[[extra.capabilities]]
+eyebrow = "Operations"
+title = "Metrics, health, and lifecycle"
+description = "Prometheus metrics, liveness and cluster health probes, lifecycle and ILM, replication, Object Lock, quotas, and Webhook notifications."
+highlights = ["Prometheus metrics", "Webhook notifications"]
+icon = "operations"
+link_text = "Operations guides"
+link_url = "/topics/metrics/"
+
+[extra.why_intro]
+eyebrow = "Why OpenStor"
+title = "Object storage with explicit failure domains"
+description = "Open source control with predictable Erasure behavior and fail-closed configuration."
+
+[[extra.why]]
+title = "Apache-2.0 and written in Go"
+description = "The server, CLI, and Go SDK are open source. Container images are built for Linux amd64 and arm64, and the server is available as a host binary."
+
+[[extra.why]]
+title = "Failure domains you can calculate"
+description = "Reads need N−P healthy shards; writes normally need N−P, plus one when data and parity counts are equal. Plan redundancy per erasure set, not by deployment-wide node percentages."
+
+[[extra.why]]
+title = "Explicit, fail-closed configuration"
+description = "Unknown configuration keys fail instead of being silently ignored. Topology comes from endpoint arguments, and the Helm chart rejects layouts the server cannot initialize."
+
+[extra.kubernetes]
+eyebrow = "Kubernetes"
+title = "Namespaced Helm chart, not an operator"
+description = "Deploy OpenStor on Kubernetes with a StatefulSet and static endpoint topology. The chart requires Kubernetes 1.27+, Helm 3+, and a StorageClass that provisions one PersistentVolume per drive."
+
+[[extra.kubernetes_cards]]
+title = "Topology"
+description = "server.replicas, server.pools, and server.drivesPerNode render endpoint arguments; the chart fails closed on invalid erasure set layouts."
+
+[[extra.kubernetes_cards]]
+title = "Storage"
+description = "Each drive gets a PersistentVolumeClaim. The StatefulSet sets persistentVolumeClaimRetentionPolicy using Kubernetes 1.27 or later."
+
+[[extra.kubernetes_cards]]
+title = "TLS and domain access"
+description = "tls.enabled mounts certificates from a Secret and server.domain sets OPENSTOR_DOMAIN for virtual-host-style bucket access."
+
+[[extra.kubernetes_cards]]
+title = "Day-2 changes"
+description = "StatefulSet updateStrategy is OnDelete. Restart pods deliberately as a maintenance operation after confirming quorum."
+
+[extra.kubernetes_cta]
+title = "Local, multi-pool, and production paths"
+description = "Start with the chart guide for root credentials, persistence, TLS, domain access, upgrades, and expansion."
+primary_text = "Read the chart guide"
+primary_url = "/topics/charts/"
+secondary_text = "Kubernetes overview"
+secondary_url = "/topics/kubernetes/"
+
+[extra.documentation]
+eyebrow = "Documentation"
+title = "Operational guides for developers and operators"
+description = "Guides cover installation, deployment topology, security, bucket features, and day-2 operations."
 
 [[extra.documentation_cards]]
 title = "Documentation"
@@ -89,10 +185,12 @@ title = "CLI & SDK"
 description = "Manage buckets and objects with openstor-cli or the OpenStor Go SDK, and connect any S3-compatible client."
 button_text = "CLI & SDK"
 button_url = "/topics/cli-sdk/"
+
+[extra.cta]
+title = "Ready to run OpenStor?"
+description = "Start locally with Docker, then explore the documentation and source on GitHub."
+primary_text = "Docker quick start"
+primary_url = "/topics/docker/"
+secondary_text = "View on GitHub"
+secondary_url = "https://github.com/openstor/openstor"
 +++
-
-## Learn more
-
-OpenStor can run as a **single-node FS** server or as a **multi-node distributed Erasure** cluster with **multiple server pools**. Erasure sets contain **4 to 16 drives**; objects are protected by parity shards and checksums and are grouped by erasure set rather than replicated to every node. Every node uses the same saved root credentials and the complete ordered endpoint list.
-
-OpenStor supports **S3 API** clients, **AWS SigV4**, **versioning**, **Object Lock**, basic **lifecycle**, **RestoreObject**, **Native IAM and OIDC**, service accounts, **replication**, **ILM remote tiers**, local master-key **SSE-S3** and **SSE-C**, **Webhook bucket notifications**, and the **Admin** and **Console** management surfaces. High availability depends on how each node's drives are distributed across every erasure set.

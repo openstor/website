@@ -1,6 +1,6 @@
 # OpenStor Website
 
-Source for the [openstor.dev](https://openstor.dev) documentation website. The site is built with [Zola](https://www.getzola.org/) 0.23 and uses the design, templates, and styles of the [valkey.io website](https://github.com/valkey-io/valkey-io.github.io). Search is provided by [Pagefind](https://pagefind.app/).
+Source for the [openstor.dev](https://openstor.dev) documentation website. The site is built with [Zola](https://www.getzola.org/) 0.23. Its dark homepage and documentation layout are styled after the [documentdb.github.io](https://github.com/documentdb/documentdb.github.io) site, while remaining on Zola templates and Markdown content here. Search is provided by [Pagefind](https://pagefind.app/).
 
 This repository is also the canonical home for user-facing OpenStor documentation across projects:
 
@@ -32,13 +32,14 @@ Search is built in CI after `zola build` with Pagefind. To try it locally, downl
 - `content/topics/` — documentation topics (English and `zh-cn-` prefixed Chinese pages).
 - `_data/nav.yml` — documentation menu sections, localized section titles, and English/Chinese topic slug pairs.
 - `static/docs-assets/` — images and example files referenced by topics.
-- `templates/` and `sass/` — site layout and styles adapted from the valkey.io website.
-- `static/assets/js/language.js` — header language switch, browser-language default, and saved preference.
+- `templates/` and `sass/` — site layout and dark theme adapted from the documentdb.github.io visual style; base documentation utilities and fonts retain valkey.io provenance.
+- `static/assets/js/language.js` — header language dropdown, browser-language default, and saved preference.
+- `static/assets/js/docs-sections.js` and `copy-code.js` — H2 section cards and code-block copy buttons on documentation pages.
 - `build/` — documentation checks run in CI.
 
 ## Language switching
 
-Documentation pages are available in English and Simplified Chinese. The header has an EN / 中文 switch on the right, and documentation links between translated pages carry `hreflang` alternates. On a reader's first visit with no saved preference, `language.js` follows the browser/OS language (`navigator.languages`): Chinese locales redirect to the Chinese documentation when a translation exists; other locales stay on English. Clicking the switch stores the explicit choice in `localStorage`.
+Documentation pages are available in English and Simplified Chinese. The header has an English / 中文 dropdown on the right, and documentation links between translated pages carry `hreflang` alternates. On a reader's first visit with no saved preference, `language.js` follows the browser/OS language (`navigator.languages`): Chinese locales redirect to the Chinese documentation when a translation exists; other locales stay on English. Clicking the switch stores the explicit choice in `localStorage`.
 
 The Chinese docs menu only lists translated pages in the selected language and links to the English index for pages that do not have translations yet.
 

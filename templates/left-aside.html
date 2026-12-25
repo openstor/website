@@ -3,32 +3,40 @@
 {% block content %}
 {% block subhead_content %}{% endblock subhead_content %}
 {%- set aside_lang = "zh" if (page is defined and "zh-cn" in page.slug) else "en" -%}
-<div class="left-aside-bg">
-    <div class="left-aside">
-        <main>
-            {% block breadcrumbs %}{% endblock breadcrumbs %}
-            <div class="main-inner">
+{%- set en_docs_section = get_section(path="topics/_index.md") -%}
+{%- set zh_docs_page = get_page(path="topics/zh-cn.md") -%}
+<div class="docs-shell">
+    <div class="docs-layout">
+        <aside class="docs-sidebar-column">
+            <details class="docs-sidebar" open>
+                <summary>{% if aside_lang == 'zh' %}文档目录{% else %}Documentation menu{% endif %}</summary>
+                <div class="docs-sidebar-inner">
+                    <a class="docs-back-link" href="{% if aside_lang == 'zh' %}{{ zh_docs_page.path }}{% else %}{{ en_docs_section.path }}{% endif %}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                        {% if aside_lang == 'zh' %}返回文档{% else %}Back to Documentation{% endif %}
+                    </a>
+                    {% block related_content %}{% endblock related_content %}
+                </div>
+            </details>
+        </aside>
+        <main class="docs-main">
+            <div class="docs-main-inner">
+                {% block breadcrumbs %}{% endblock breadcrumbs %}
                 {% block main_content %}{% endblock main_content %}
             </div>
         </main>
-        <aside class="docs-aside">
-            <details class="docs-sidebar" open>
-                <summary>{% if aside_lang == 'zh' %}文档目录{% else %}Documentation menu{% endif %}</summary>
-                {% block related_content %}{% endblock related_content %}
-            </details>
-            <script>
-            // Wide screens always show the menu. Narrow screens start with the
-            // menu closed.
-            (function () {
-                var sidebar = document.querySelector('.docs-sidebar');
-                var wide = window.matchMedia('(min-width: 1024px)');
-                sidebar.open = wide.matches;
-                wide.addEventListener('change', function () {
-                    sidebar.open = wide.matches;
-                });
-            })();
-            </script>
-        </aside>
     </div>
 </div>
+<script>
+// Wide screens always show the menu. Narrow screens start with the menu closed.
+(function () {
+    var sidebar = document.querySelector('.docs-sidebar');
+    if (!sidebar) return;
+    var wide = window.matchMedia('(min-width: 900px)');
+    sidebar.open = wide.matches;
+    wide.addEventListener('change', function () {
+        sidebar.open = wide.matches;
+    });
+})();
+</script>
 {% endblock content %}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44" role="img" aria-label="OpenStor">
+  <rect x="2" y="2" width="40" height="40" rx="11" fill="#102c42" stroke="#3d789d" stroke-width="1.4"/>
+  <ellipse cx="22" cy="15" rx="11" ry="4.2" fill="#9ce2bf"/>
+  <path d="M11 15v6.5c0 2.3 4.9 4.2 11 4.2s11-1.9 11-4.2V15" fill="none" stroke="#9ce2bf" stroke-width="2.6"/>
+  <path d="M11 24v6c0 2.3 4.9 4.2 11 4.2s11-1.9 11-4.2v-6" fill="none" stroke="#5eb7ff" stroke-width="2.6"/>
+</svg>

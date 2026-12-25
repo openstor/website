@@ -1,83 +1,180 @@
 {%- extends "default.html" -%}
 
 {%- block content -%}
-{% if section.extra and section.extra.hero %}
-<div class="hero-section">
-    <div class="hero-content">
-        {% for heading in section.extra.hero.headings %}
-        <h1 class="hero-heading">{{ heading }}</h1>
-        {% endfor %}
-        <p class="hero-subtitle">
-            {{ section.extra.hero.subtitle }}
-        </p>
-        <div class="hero-buttons">
-            <a href="{{ section.extra.hero.button_url }}" class="hero-button">{{ section.extra.hero.button_text }}</a>
-            {% if section.extra.hero.secondary_button_text %}
-            <a href="{{ section.extra.hero.secondary_button_url }}" class="hero-button hero-button-dark">{{ section.extra.hero.secondary_button_text }}</a>
-            {% endif %}
-        </div>
-    </div>
-</div>
-{% endif %}
-
-<div class="whats-new-section">
-    <div class="whats-new-inner row">
-        <div class="col col-6">
-            {% if section.extra and section.extra.release %}
-            <h3>Latest release</h3>
-            <div class="inner-card">
-                <p class="release-headline">
-                    <a href="{{ section.extra.release.url }}">{{ section.extra.release.title }}</a>
-                    <small>Released {{ section.extra.release.date }}</small>
-                </p>
-                <div class="release-highlights">
-                    <ul>
-                        {% for item in section.extra.release.highlights %}
-                        <li>{{ item }}</li>
-                        {% endfor %}
-                    </ul>
-                </div>
-            </div>
-            {% endif %}
-        </div>
-        <div class="col col-6">
-            {% if section.extra and section.extra.sidebar %}
-                {% for sidebar_category in section.extra.sidebar %}
-                    <h3>{{ sidebar_category.title }}</h3>
-                    <div class="inner-card">
-                        <ul class="list-links-small">
-                            {% for link in sidebar_category.links %}
-                            <li><a href="{{ link.url }}">{{ link.title }}</a></li>
-                            {% endfor %}
-                        </ul>
-                        {% if sidebar_category.more %}
-                            <a href="{{ sidebar_category.more.url }}" class="link-readmore">{{ sidebar_category.more.title }}</a>
-                        {% endif %}
-                    </div>
-                {% endfor %}
-            {% endif %}
-        </div>
-    </div>
-</div>
-
-<div class="documentation-section">
-    <div class="row">
-        <div class="col">
-            {{ section.content | safe }}
-        </div>
-    </div>
-    <div class="row documentation-card-grid">
-        {% if section.extra and section.extra.documentation_cards %}
-            {% for card in section.extra.documentation_cards %}
-            <div class="col col-3">
-                <div class="documentation-card">
-                    <h3>{{ card.title }}</h3>
-                    <p>{{ card.description }}</p>
-                    <a class="btn" href="{{ card.button_url }}">{{ card.button_text }}</a>
-                </div>
-            </div>
+{% set hero = section.extra.hero %}
+{% set quick = section.extra.quickstart %}
+{% set rel = section.extra.release %}
+<main>
+<div class="home-page">
+  <section class="home-hero">
+    <div class="home-hero-backdrop" aria-hidden="true"></div>
+    <div class="site-container home-hero-inner">
+      <div class="home-hero-grid">
+        <div class="home-hero-copy">
+          <p class="eyebrow eyebrow-blue">{{ hero.eyebrow }}</p>
+          <h1 class="home-hero-title">{{ section.title }}</h1>
+          <p class="home-hero-subtitle">{{ hero.subtitle }}</p>
+          <p class="home-hero-description">{{ hero.description }}</p>
+          <div class="home-actions">
+            <a class="btn btn-primary" href="{{ hero.primary_button_url }}">{{ hero.primary_button_text }}</a>
+            <a class="btn btn-blue-outline" href="{{ hero.secondary_button_url }}">{{ hero.secondary_button_text }}</a>
+            <a class="btn btn-neutral" href="{{ hero.tertiary_button_url }}">{{ hero.tertiary_button_text }}</a>
+          </div>
+          <div class="home-badges">
+            {% for badge in hero.badges %}
+            <span class="badge">{{ badge }}</span>
             {% endfor %}
-        {% endif %}
+          </div>
+        </div>
+
+        <div class="home-quickstart" id="run-with-docker">
+          <span class="pill pill-blue">{{ quick.eyebrow }}</span>
+          <h2>{{ quick.title }}</h2>
+          <p class="home-quickstart-note">{{ quick.note }}</p>
+          <div class="home-quickstart-code">
+            <pre><code>{{ quick.command }}</code></pre>
+          </div>
+          <p class="home-quickstart-endpoints">{{ quick.endpoint_note }}</p>
+          <a class="btn btn-primary btn-sm" href="{{ quick.link_url }}">{{ quick.link_text }} <span aria-hidden="true">&rarr;</span></a>
+        </div>
+      </div>
     </div>
+  </section>
+
+  <section class="home-section home-section-release">
+    <div class="site-container">
+      <div class="home-section-head home-section-head-split">
+        <div>
+          <p class="eyebrow eyebrow-emerald">{{ rel.title }}</p>
+          <h2>{{ rel.heading }}</h2>
+          <p class="home-section-lede">{{ rel.description }}</p>
+        </div>
+        <a class="text-link text-link-emerald" href="{{ rel.link_url }}" target="_blank" rel="noopener noreferrer">{{ rel.link_text }} <span aria-hidden="true">&rarr;</span></a>
+      </div>
+      <div class="home-grid home-grid-3">
+        {% for card in section.extra.release_cards %}
+        <a class="home-card home-card-emerald" href="{{ card.link_url }}">
+          <p class="eyebrow eyebrow-emerald">{{ card.eyebrow }}</p>
+          <h3>{{ card.title }}</h3>
+          <p>{{ card.description }}</p>
+          <span class="home-card-link">{{ card.link_text }} <span aria-hidden="true">&rarr;</span></span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="home-section home-section-capabilities">
+    <div class="site-container">
+      <div class="home-section-head">
+        <p class="eyebrow eyebrow-blue">{{ section.extra.capabilities_intro.eyebrow }}</p>
+        <h2>{{ section.extra.capabilities_intro.title }}</h2>
+        <p class="home-section-lede">{{ section.extra.capabilities_intro.description }}</p>
+      </div>
+      <div class="home-grid home-grid-4">
+        {% for item in section.extra.capabilities %}
+        <article class="home-card home-card-feature">
+          <div class="home-icon-box">
+            {% if item.icon == "erasure" %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7.5C4 5.567 7.582 4 12 4s8 1.567 8 3.5S16.418 11 12 11 4 9.433 4 7.5Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M4 12c0 1.933 3.582 3.5 8 3.5s8-1.567 8-3.5M4 16.5C4 18.433 7.582 20 12 20s8-1.567 8-3.5M4 7.5v9M20 7.5v9"/></svg>
+            {% elif item.icon == "clients" %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l-4 3 4 3M16 9l4 3-4 3M13 6l-2 12"/></svg>
+            {% elif item.icon == "identity" %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 3v5c0 4.2-2.6 8-7 10-4.4-2-7-5.8-7-10V6l7-3Z"/><path stroke-linecap="round" stroke-linejoin="round" d="m9.5 12 1.7 1.7 3.3-3.7"/></svg>
+            {% else %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19V5M4 19h16M8 15l3-4 3 3 5-7"/></svg>
+            {% endif %}
+          </div>
+          <p class="eyebrow eyebrow-blue">{{ item.eyebrow }}</p>
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.description }}</p>
+          <div class="home-card-footer">
+            <div class="home-highlights">
+              {% for highlight in item.highlights %}<span>{{ highlight }}</span>{% endfor %}
+            </div>
+            <a class="home-card-link" href="{{ item.link_url }}">{{ item.link_text }} <span aria-hidden="true">&rarr;</span></a>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="home-section home-section-why">
+    <div class="site-container">
+      <div class="home-section-head">
+        <p class="eyebrow eyebrow-blue">{{ section.extra.why_intro.eyebrow }}</p>
+        <h2>{{ section.extra.why_intro.title }}</h2>
+        <p class="home-section-lede">{{ section.extra.why_intro.description }}</p>
+      </div>
+      <div class="home-grid home-grid-3">
+        {% for item in section.extra.why %}
+        <article class="home-card">
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.description }}</p>
+        </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="home-section home-section-kubernetes">
+    <div class="site-container">
+      <div class="home-section-head">
+        <p class="eyebrow eyebrow-emerald">{{ section.extra.kubernetes.eyebrow }}</p>
+        <h2>{{ section.extra.kubernetes.title }}</h2>
+        <p class="home-section-lede">{{ section.extra.kubernetes.description }}</p>
+      </div>
+      <div class="home-grid home-grid-4">
+        {% for item in section.extra.kubernetes_cards %}
+        <article class="home-card home-card-emerald-border">
+          <p class="eyebrow eyebrow-emerald">{{ item.title }}</p>
+          <p>{{ item.description }}</p>
+        </article>
+        {% endfor %}
+      </div>
+      <div class="home-cta-banner home-cta-banner-emerald">
+        <div>
+          <h3>{{ section.extra.kubernetes_cta.title }}</h3>
+          <p>{{ section.extra.kubernetes_cta.description }}</p>
+        </div>
+        <div class="home-actions">
+          <a class="btn btn-emerald" href="{{ section.extra.kubernetes_cta.primary_url }}">{{ section.extra.kubernetes_cta.primary_text }}</a>
+          <a class="btn btn-emerald-outline" href="{{ section.extra.kubernetes_cta.secondary_url }}">{{ section.extra.kubernetes_cta.secondary_text }}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="home-section home-section-docs">
+    <div class="site-container">
+      <div class="home-section-head">
+        <p class="eyebrow eyebrow-blue">{{ section.extra.documentation.eyebrow }}</p>
+        <h2>{{ section.extra.documentation.title }}</h2>
+        <p class="home-section-lede">{{ section.extra.documentation.description }}</p>
+      </div>
+      <div class="home-grid home-grid-2">
+        {% for card in section.extra.documentation_cards %}
+        <article class="home-card home-card-doc">
+          <h3>{{ card.title }}</h3>
+          <p>{{ card.description }}</p>
+          <a class="btn btn-neutral btn-sm" href="{{ card.button_url }}">{{ card.button_text }}</a>
+        </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="home-section home-cta">
+    <div class="site-container home-cta-inner">
+      <h2>{{ section.extra.cta.title }}</h2>
+      <p>{{ section.extra.cta.description }}</p>
+      <div class="home-actions">
+        <a class="btn btn-white" href="{{ section.extra.cta.primary_url }}">{{ section.extra.cta.primary_text }}</a>
+        <a class="btn btn-neutral" href="{{ section.extra.cta.secondary_url }}" target="_blank" rel="noopener noreferrer">{{ section.extra.cta.secondary_text }}</a>
+      </div>
+    </div>
+  </section>
 </div>
+</main>
 {%- endblock content -%}

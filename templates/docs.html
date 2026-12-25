@@ -1,21 +1,47 @@
-{% extends "left-aside.html" %}
+{% extends "default.html" %}
 
-{% block breadcrumbs %}
+{% block content %}
 {%- set page_lang = "zh" if (page is defined and "zh-cn" in page.slug) else "en" -%}
-<nav class="breadcrumbs" aria-label="{% if page_lang == 'zh' %}面包屑导航{% else %}Breadcrumb{% endif %}">
-    <ul class="breadcrumb-list">
-        <li class="breadcrumb-item breadcrumb-current" aria-current="page">{% if page_lang == 'zh' %}文档{% else %}Documentation{% endif %}</li>
-    </ul>
-</nav>
-{% endblock breadcrumbs %}
-
-{% block main_content %}
-{%- set page_lang = "zh" if (page is defined and "zh-cn" in page.slug) else "en" -%}
-{% if page is defined %}<h1 class="docs-page-title">{{ page.title }}</h1>{% endif %}
-{% if page is defined %}{{ page.content | safe }}{% else %}{{ section.content | safe }}{% endif %}
-{% endblock main_content %}
-
-{% block related_content %}
-{%- set page_lang = "zh" if (page is defined and "zh-cn" in page.slug) else "en" -%}
-{{< docs_nav_sections current="" open="" locale={page_lang} />}}
-{% endblock related_content %}
+{%- set nav = load_data(path="_data/nav.yml", format="yaml") -%}
+{%- set docs_title = page.title if page is defined else section.title -%}
+{%- if page is defined -%}
+{%- set docs_desc = page.description | default(value="") -%}
+{%- else -%}
+{%- set docs_desc = section.description | default(value="") -%}
+{%- endif -%}
+<main>
+<div class="docs-index-page">
+    <div class="docs-index-backdrop" aria-hidden="true"></div>
+    <div class="site-container docs-index-container">
+        <div class="docs-index-hero">
+            <h1>{{ docs_title }}</h1>
+            {% if docs_desc %}<p>{{ docs_desc }}</p>{% endif %}
+            <div class="docs-title-rule" aria-hidden="true"></div>
+        </div>
+        <div class="docs-index-grid">
+            {% for item in nav.sections %}
+            {% set section_title = item.title_zh if page_lang == "zh" else item.title_en %}
+            {% set section_summary = item.summary_zh if page_lang == "zh" else item.summary_en %}
+            {% set landing_slug = item.landing_zh if page_lang == "zh" else item.landing_en %}
+            {% set landing_page = get_page(path="topics/" ~ landing_slug ~ ".md") %}
+            <a class="docs-index-card" href="{{ landing_page.path }}">
+                <div class="docs-index-card-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                </div>
+                <h2>{{ section_title }}{% if page_lang == "zh" and "zh-cn" not in landing_slug %}<span class="docs-card-lang">EN</span>{% endif %}</h2>
+                <p>{{ section_summary }}</p>
+                <span class="docs-index-card-link">{% if page_lang == 'zh' %}查看指南{% else %}Open guide{% endif %} <span aria-hidden="true">&rarr;</span></span>
+            </a>
+            {% endfor %}
+        </div>
+        <div class="docs-index-note">
+            {% if page_lang == 'zh' %}
+            <p><strong>安全与维护：</strong><a href="https://github.com/openstor/openstor/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">漏洞报告与支持版本</a> · <a href="https://github.com/openstor/openstor/blob/main/README_DOCKER_SECURITY.md" target="_blank" rel="noopener noreferrer">容器凭据与非 root 存储权限</a> · <a href="/topics/zh-cn-releasing/">发布指南</a></p>
+            {% else %}
+            <p><strong>Security and maintenance:</strong> <a href="https://github.com/openstor/openstor/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Vulnerability reporting and supported versions</a> · <a href="https://github.com/openstor/openstor/blob/main/README_DOCKER_SECURITY.md" target="_blank" rel="noopener noreferrer">Container credentials and non-root storage permissions</a> · <a href="/topics/releasing/">Maintainer release guide</a></p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+</main>
+{% endblock content %}

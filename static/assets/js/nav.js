@@ -1,70 +1,52 @@
-// Global function for toggling header menu
+// Mobile navigation toggle for the sticky header.
 window.toggleHeaderMenu = function() {
-    const nav = document.querySelector('.header nav');
-    if (nav) {
-        nav.classList.toggle('active');
+    var nav = document.getElementById('site-nav');
+    if (!nav) return;
+    var open = nav.classList.toggle('is-open');
+    var button = document.querySelector('.site-nav-toggle');
+    if (button) {
+        button.setAttribute('aria-expanded', open ? 'true' : 'false');
+        button.classList.toggle('is-open', open);
     }
 };
 
-// Fetch and display GitHub stars count
-async function fetchGitHubStars() {
-    try {
-        const response = await fetch('https://api.github.com/repos/openstor/openstor');
-        if (response.ok) {
-            const data = await response.json();
-            const starCount = data.stargazers_count;
+document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('click', function(event) {
+        var openDetails = document.querySelectorAll('.site-header details[open]');
+        openDetails.forEach(function(details) {
+            if (!details.contains(event.target)) {
+                details.removeAttribute('open');
+            }
+        });
+    });
 
-            const githubButton = document.querySelector('.github-button');
-            if (githubButton) {
-                let starCountElement = githubButton.querySelector('.star-count');
-                if (!starCountElement) {
-                    starCountElement = document.createElement('span');
-                    starCountElement.className = 'star-count';
-                    starCountElement.style.cssText = `
-                        background: #f1f5f9;
-                        color: #64748b;
-                        font-size: 12px;
-                        padding: 2px 6px;
-                        border-radius: 10px;
-                        margin-left: 6px;
-                        font-weight: 500;
-                        white-space: nowrap;
-                    `;
-                    githubButton.appendChild(starCountElement);
-                }
-
-                const formattedCount = starCount >=100? (starCount / 1000).toFixed(1) + 'k' : starCount.toString();
-                starCountElement.textContent = `${formattedCount} ★`;
+    document.addEventListener('keydown', function(event) {
+        if (event.key !== 'Escape') return;
+        var openDetails = document.querySelectorAll('.site-header details[open]');
+        if (openDetails.length) {
+            openDetails.forEach(function(details) {
+                details.removeAttribute('open');
+                var summary = details.querySelector('summary');
+                if (summary) summary.focus();
+            });
+            return;
+        }
+        var nav = document.getElementById('site-nav');
+        var toggle = document.querySelector('.site-nav-toggle');
+        if (nav && nav.classList.contains('is-open')) {
+            nav.classList.remove('is-open');
+            if (toggle) {
+                toggle.setAttribute('aria-expanded', 'false');
+                toggle.classList.remove('is-open');
+                toggle.focus();
             }
         }
-    } catch (error) {
-        console.log('Could not fetch GitHub stars:', error);
-    }
-}
-
-// Set active menu item based on current URL
-function setActiveMenuItem() {
-    const nav = document.querySelector('.header nav');
-    if (!nav) return;
-
-    const currentPath = window.location.pathname;
-    const menuItems = nav.querySelectorAll('a[role="menuitem"]');
-
-    menuItems.forEach(item => {
-        const itemPath = item.getAttribute('href');
-        if (!itemPath || !itemPath.startsWith('/')) return;
-        const normalizedItemPath = itemPath.replace(/\/$/, '');
-        const normalizedCurrentPath = currentPath.replace(/\/$/, '');
-
-        if (normalizedCurrentPath.startsWith(normalizedItemPath) && normalizedItemPath !== '') {
-            item.classList.add('active');
-        } else {
-            item.classList.remove('active');
-        }
     });
-}
 
-document.addEventListener('DOMContentLoaded', function() {
-    setActiveMenuItem();
-    fetchGitHubStars();
+    var nav = document.getElementById('site-nav');
+    var button = document.querySelector('.site-nav-toggle');
+    if (button && nav) {
+        button.setAttribute('aria-controls', 'site-nav');
+        button.setAttribute('aria-expanded', 'false');
+    }
 });
