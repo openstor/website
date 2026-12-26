@@ -4,6 +4,7 @@ languages:
     default: true
     slug_prefix: ""
     index_path: "topics/_index.md"
+    home_path: "_index.md"
     matches:
       - en
     label: English
@@ -18,6 +19,7 @@ languages:
     default: false
     slug_prefix: "zh-cn"
     index_path: "topics/zh-cn.md"
+    home_path: "zh-cn/_index.md"
     matches:
       - zh
     label: 简体中文

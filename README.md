@@ -28,9 +28,9 @@ Search is built in CI after `zola build` with Pagefind's extended binary, which 
 
 ## Content layout
 
-- `content/_index.md` and `templates/index.html` — home page.
+- `content/_index.md` (English) and `content/zh-cn/_index.md` (Simplified Chinese) with `templates/index.html` — home pages.
 - `content/topics/` — documentation topics (English and `zh-cn-` prefixed Chinese pages).
-- `_data/nav.yml` — documentation menu sections, localized section titles, and English/Chinese topic slug pairs.
+- `_data/nav.yml` — languages (docs index and home paths), documentation menu sections, localized section titles, and English/Chinese topic slug pairs.
 - `static/docs-assets/` — images and example files referenced by topics.
 - `templates/` and `sass/` — site layout and dark theme adapted from the documentdb.github.io visual style; base documentation utilities and fonts retain valkey.io provenance.
 - `static/assets/js/language.js` — header language dropdown, browser-language default, and saved preference.

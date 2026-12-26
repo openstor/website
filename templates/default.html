@@ -19,6 +19,7 @@
   {%- set page_permalink = page.permalink | default(value="/") -%}
   {%- set page_url_path = page.path | default(value="/") -%}
 {%- elif section is defined -%}
+  {%- set page_slug = section.slug | default(value="") -%}
   {%- set page_path = section.relative_path | default(value="") -%}
   {%- set page_permalink = section.permalink | default(value="/") -%}
   {%- set page_url_path = section.path | default(value="/") -%}
@@ -41,7 +42,7 @@
   <div id="lang-banner" class="lang-banner" hidden></div>
   <header class="site-header">
     <div class="site-container site-header-inner">
-      <a href="/" class="site-brand" aria-label="OpenStor">
+      <a href="{{ lang_ctx.home }}" class="site-brand" aria-label="OpenStor">
         <img src="/img/openstor-mark.svg" alt="" width="44" height="44" class="site-brand-mark"/>
         <span class="site-brand-name">OpenStor</span>
       </a>
@@ -119,7 +120,7 @@
     <div class="site-container site-footer-inner">
       <div class="site-footer-top">
         <div class="site-footer-brand">
-          <a href="/" class="site-brand" aria-label="OpenStor">
+          <a href="{{ lang_ctx.home }}" class="site-brand" aria-label="OpenStor">
             <img src="/img/openstor-mark.svg" alt="" width="40" height="40" class="site-brand-mark"/>
             <span class="site-brand-name">OpenStor</span>
           </a>

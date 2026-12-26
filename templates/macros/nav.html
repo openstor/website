@@ -90,15 +90,20 @@
 {%- set_global current_lang = default_lang -%}
 {%- for entry in nav.languages -%}
     {%- set prefix_dash = entry.slug_prefix ~ "-" -%}
-    {%- if entry.slug_prefix != "" and (slug == entry.slug_prefix or slug is starting_with(pat=prefix_dash)) -%}
+    {%- set prefix_dir = entry.slug_prefix ~ "/" -%}
+    {%- if entry.slug_prefix != "" and (slug == entry.slug_prefix or slug is starting_with(pat=prefix_dash) or path is starting_with(pat=prefix_dir)) -%}
         {%- set_global current_lang = entry -%}
     {%- endif -%}
 {%- endfor -%}
 {%- set in_docs = path | split(pat="/") | first == "topics" -%}
 {%- set_global is_docs_index = false -%}
+{%- set_global is_home = false -%}
 {%- for entry in nav.languages -%}
     {%- if path == entry.index_path -%}
         {%- set_global is_docs_index = true -%}
+    {%- endif -%}
+    {%- if path == entry.home_path -%}
+        {%- set_global is_home = true -%}
     {%- endif -%}
 {%- endfor -%}
 {%- set_global matched_topic = {} -%}
@@ -123,6 +128,7 @@
 {%- set_global languages_out = [] -%}
 {%- set_global en_url = url_path -%}
 {%- set_global zh_url = "" -%}
+{%- set_global home_url = url_path -%}
 {%- set_global hreflang_en = "" -%}
 {%- set_global hreflang_zh = "" -%}
 {%- for entry in nav.languages -%}
@@ -131,15 +137,23 @@
     {%- else -%}
         {%- set lang_idx = get_page(path=entry.index_path) -%}
     {%- endif -%}
+    {%- set lang_home = get_section(path=entry.home_path) -%}
+    {%- set_global lang_home_url = lang_home.path -%}
+    {%- set_global lang_home_permalink = lang_home.permalink -%}
     {%- set_global target_url = lang_idx.path -%}
     {%- set_global exact = false -%}
     {%- set_global hreflang_url = "" -%}
     {%- if entry.code == current_lang.code -%}
         {%- set_global target_url = url_path -%}
         {%- set_global exact = true -%}
-        {%- if in_docs -%}
+        {%- set_global home_url = lang_home_url -%}
+        {%- if in_docs or is_home -%}
             {%- set_global hreflang_url = permalink -%}
         {%- endif -%}
+    {%- elif is_home -%}
+        {%- set_global target_url = lang_home_url -%}
+        {%- set_global exact = true -%}
+        {%- set_global hreflang_url = lang_home_permalink -%}
     {%- elif is_docs_index -%}
         {%- set_global target_url = lang_idx.path -%}
         {%- set_global exact = true -%}
@@ -183,6 +197,8 @@
     "html_lang": current_lang.html_lang,
     "default": default_lang.code,
     "in_docs": in_docs,
+    "in_home": is_home,
+    "home": home_url,
     "en_url": en_url,
     "zh_url": zh_url,
     "hreflang_en": hreflang_en,
