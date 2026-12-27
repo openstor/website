@@ -3,7 +3,7 @@ title = "从 MinIO 迁移"
 description = "使用独立的 OpenStor Migrator 将受支持的离线 MinIO Erasure XL 部署转换为 OpenStor OSXL 1.0：支持矩阵、安全不变量、CLI 工作流与 Kubernetes 说明。"
 +++
 
-OpenStor Migrator 是位于 [openstor/migrator](https://github.com/openstor/migrator) 仓库中的独立迁移工具，采用 **GNU AGPL-3.0** 许可证。它将受支持的 MinIO 部署及其磁盘元数据转换为 OpenStor 原生的 **OSXL 1.0** 格式。它与采用 Apache-2.0 许可证的 OpenStor 服务端分属独立仓库，两者仅共享公开的 `pkg/osxl` 和 `pkg/migration` 契约。
+OpenStor Migrator 是位于 [openstor/migrator](https://github.com/openstor/migrator) 仓库中的独立迁移工具，采用 **GNU AGPL-3.0** 许可证。它将受支持的 MinIO 部署及其磁盘元数据转换为 OpenStor 原生的 **OSXL 1.0** 格式。它与采用 Apache-2.0 许可证的 OpenStor 服务端分属独立仓库，两者仅共享公开的 Apache-2.0 `pkg/osxl`、`pkg/migration`、`pkg/s3/checksum` 与 `pkg/bucket/object/lock` 包。
 
 迁移是一项**保留源数据、面向全集群的离线**操作。转换过程会在首次写入前验证完整的受支持源拓扑和元数据，对不受支持的状态明确予以拒绝，绝不会留下可静默启动的部分转换部署。
 
@@ -18,7 +18,7 @@ OpenStor Migrator 是位于 [openstor/migrator](https://github.com/openstor/migr
 | 拓扑 | 4 节点，每节点 1 块硬盘，1 个服务器池，1 个纠删码集合，共 4 块硬盘 |
 | 对象元数据 | XL2 头部主版本 1 次版本 3，索引元数据版本 3 |
 | 可用状态 | 已干净停止、离线且只读一致；全部 4 块硬盘均在位 |
-| 目标格式 | 通过目标侧拥有的 `pkg/osxl` 与 `pkg/migration` 契约生成的 OpenStor OSXL 1.0 |
+| 目标格式 | 通过目标侧拥有的 `pkg/osxl` 与 `pkg/migration` 契约生成的 OpenStor OSXL 1.0，并由 `pkg/s3/checksum` 与 `pkg/bucket/object/lock` 校验目标元数据 |
 
 超出范围且会被拒绝的场景：在线/热迁移、滚动混版运行、FS、Gateway、NAS、`xl-single`、旧版 XL2 或 JSON 元数据、外部 KMS、SSE-KMS、LDAP、etcd/CoreDNS/联邦（federation）、OPA、非 Webhook 通知、复制/ILM 远程目标，以及已分层转换（transitioned）或 free-version 对象。
 
@@ -39,7 +39,7 @@ OpenStor Migrator 是位于 [openstor/migrator](https://github.com/openstor/migr
 | 源 MinIO 键 | 目标 OpenStor 键 | 保留前必须通过的校验 |
 | --- | --- | --- |
 | `x-minio-internal-s3-checksum-v1` | `X-OpenStor-Internal-S3-Checksum-V1` | 严格 V1 校验和元数据；受支持的算法/类型矩阵；合法 base64 摘要；COMPOSITE 带正整数分片数且 CRC64NVME 不得使用 COMPOSITE |
-| `x-minio-internal-s3-part-checksums-v1` | `X-OpenStor-Internal-S3-Part-Checksums-V1` | 严格 V1 分片状态；非空且从 1 开始连续的分片；合法大小/摘要；必须伴随校验和元数据；分片大小合计等于目标逻辑对象大小；完成计算结果与校验和元数据一致；状态必须匹配转换后的物理分片布局：无标记状态匹配物理分片号与逐片逻辑大小，带标记的压缩状态完全匹配多分片物理布局，或在仅有一个物理分片时必须是第 1 片覆盖整个逻辑对象大小 |
+| `x-minio-internal-s3-part-checksums-v1` | `X-OpenStor-Internal-S3-Part-Checksums-V1` | 严格 V1 分片状态；非空且从 1 开始连续的分片；合法大小/摘要；必须伴随校验和元数据；分片大小合计等于目标逻辑对象大小；完成计算结果与校验和元数据一致；状态必须匹配转换后的物理分片布局：无标记状态匹配物理分片号与逐片逻辑大小，带标记的合并状态（marker-compacted）完全匹配多分片物理布局，或在仅有一个物理分片时必须是第 1 片覆盖整个逻辑对象大小 |
 | `x-minio-internal-s3-upload-identity-v1` | `X-OpenStor-Internal-S3-Upload-Identity-V1` | 严格 V1 上传身份；`completed` 为 true；桶名/对象名与转换对象一致；版本/null 状态与转换对象版本一致；零版本对象在未启用版本控制的桶中必须使用空形式，在启用或暂停版本控制的桶中必须使用字面 `null` 形式 |
 | `x-minio-internal-s3-logical-parts-v1` | `X-OpenStor-Internal-S3-Logical-Parts-V1` | 规范 base64 SHA-256 标记等于原始分片状态值的逻辑分片标记；要求存在分片状态；多分片状态要求匹配的已完成上传身份 |
 | `x-minio-internal-s3-event-hold-v1` | `X-OpenStor-Internal-s3-event-hold-v1` | 严格 event-hold 状态 JSON；合法 `GOVERNANCE`/`COMPLIANCE` 模式、`ON`/`OFF` 状态与有界单一时长单位；`ON` 要求时长；`OFF` 要求非零高水位与释放时间；转换后的存储桶必须依据其对象锁定配置启用 Object Lock |

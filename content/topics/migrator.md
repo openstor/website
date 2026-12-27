@@ -3,7 +3,7 @@ title = "Migration from MinIO"
 description = "Convert supported offline MinIO Erasure XL deployments to OpenStor OSXL 1.0 with the standalone OpenStor Migrator: supported matrix, safety invariants, CLI workflow, and Kubernetes notes."
 +++
 
-OpenStor Migrator is a standalone, GNU AGPL-3.0 migration tool in the [openstor/migrator](https://github.com/openstor/migrator) repository. It converts supported MinIO deployments and their on-disk metadata into OpenStor's native **OSXL 1.0** format. It is a separate repository from the Apache-2.0 OpenStor server and shares only the public `pkg/osxl` and `pkg/migration` contracts.
+OpenStor Migrator is a standalone, GNU AGPL-3.0 migration tool in the [openstor/migrator](https://github.com/openstor/migrator) repository. It converts supported MinIO deployments and their on-disk metadata into OpenStor's native **OSXL 1.0** format. It is a separate repository from the Apache-2.0 OpenStor server and shares only the public Apache-2.0 `pkg/osxl`, `pkg/migration`, `pkg/s3/checksum`, and `pkg/bucket/object/lock` packages.
 
 Migration is a **source-preserving, whole-cluster, offline** operation. A conversion validates the complete supported source topology and metadata before its first write, rejects unsupported states explicitly, and never leaves a partially converted deployment silently bootable.
 
@@ -18,7 +18,7 @@ The initial supported matrix is intentionally narrow; anything outside it is rej
 | Topology | 4 nodes, 1 drive per node, 1 server pool, 1 erasure set, 4 drives |
 | Object metadata | XL2 header major 1 minor 3, indexed metadata version 3 |
 | Availability | Cleanly stopped, offline, read-only-consistent; all four drives present |
-| Target | OpenStor OSXL 1.0 through the target-owned `pkg/osxl` and `pkg/migration` contract |
+| Target | OpenStor OSXL 1.0 through the target-owned `pkg/osxl` and `pkg/migration` contracts, with target metadata validated by `pkg/s3/checksum` and `pkg/bucket/object/lock` |
 
 Out of scope and rejected: live or online migration, rolling mixed-version operation, FS, gateway, NAS, `xl-single`, older XL2 or JSON metadata, external KMS, SSE-KMS, LDAP, etcd/CoreDNS/federation, OPA, non-Webhook notifications, replication/ILM remote targets, and transitioned or free-version objects.
 

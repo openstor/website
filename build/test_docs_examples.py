@@ -231,6 +231,17 @@ class ModernDocumentationContractTests(unittest.TestCase):
             "内部 `actual-size`", "解密后大小",
         ], "zh-cn-migrator.md")
 
+    def test_migrator_introduction_lists_public_packages_and_zh_marker_wording(self):
+        en = self.read("migrator.md")
+        zh = self.read("zh-cn-migrator.md")
+        for package in ("pkg/osxl", "pkg/migration", "pkg/s3/checksum", "pkg/bucket/object/lock"):
+            with self.subTest(lang="en", package=package):
+                self.assertIn(f"`{package}`", en.split("## Supported source matrix")[0])
+            with self.subTest(lang="zh", package=package):
+                self.assertIn(f"`{package}`", zh.split("## 支持的源部署矩阵")[0])
+        self.assertNotIn("带标记的压缩状态", zh)
+        self.assertIn("带标记的合并状态", zh)
+
     def test_bilingual_navigation_pair(self):
         nav = (ROOT / "_data/nav.yml").read_text(encoding="utf-8")
         self.assertIn("en: s3-api-compatibility", nav)
