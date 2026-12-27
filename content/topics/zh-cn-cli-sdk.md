@@ -30,13 +30,18 @@ go get github.com/openstor/openstor-sdk/v8
 
 ### 现代 S3 客户端行为
 
-OpenStor CLI/Console 与 SDK v8 支持 [S3 API 兼容性](/topics/zh-cn-s3-api-compatibility/)
-描述的现代协议契约：默认 CRC64NVME/FULL_OBJECT、十种校验和算法、流式 trailer 完整性、
-50 TB 逻辑上限 / 5 TiB 单次 PUT / 5 GiB 分片 / 10,000 分片、分片 VersionId、
-`GetPart`、`GetObjectAttributes`、条件复制/完成、批量删除逐项 ETag 与 event hold。
-普通 CLI 客户端保持 `TrailingHeaders` 关闭；显式校验和选项需要单独构造启用校验和
-的客户端，且关闭校验和仅用于诊断而非必需配置。CLI `cp`、`mirror`、`retention set`
-支持 `--event-hold` 与 `--event-hold-duration`，`retention info`/`stat` 显示有效状态；
+现代 S3 契约在本次兼容性审查所针对的 OpenStor CLI/Console 与 OpenStor SDK v8
+功能提交中实现，详见 [S3 API 兼容性](/topics/zh-cn-s3-api-compatibility/)。这些
+是本次兼容性审查所针对的开发功能提交，未必已包含在当前公开发布版本或 Go 模块
+代理中；依赖这些 API 前请核对实际使用的发布版本或代理版本。
+
+在这些审查提交中，OpenStor CLI/Console 与 SDK v8 支持默认
+CRC64NVME/FULL_OBJECT、十种校验和算法、流式 trailer 完整性、50 TB 逻辑上限 /
+5 TiB 单次 PUT / 5 GiB 分片 / 10,000 分片、分片 VersionId、`GetPart`、
+`GetObjectAttributes`、条件复制/完成、批量删除逐项 ETag 与 event hold。普通 CLI
+客户端保持 `TrailingHeaders` 关闭；显式校验和选项需要单独构造启用校验和的客户端，
+且关闭校验和仅用于诊断而非必需配置。CLI `cp`、`mirror`、`retention set` 支持
+`--event-hold` 与 `--event-hold-duration`，`retention info`/`stat` 显示有效状态；
 Console 返回类型化的用户可读错误，且不提供 Object Lock/复制/ILM 管理页面。Console
 限制独立：浏览器上传默认 1 GiB、可配置至 5 GiB（16 MiB 有界分片），存储客户端上限
 5 GiB，重命名/复制硬上限 5 GiB。32 位 SDK 在 `GetObjectAttributes` 溢出平台 `int`

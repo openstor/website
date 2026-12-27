@@ -74,9 +74,13 @@ digests, not hexadecimal strings.
   duplicate/conflicting selectors, invalid base64, truncation, trailing garbage,
   and cancellation before finalization fail without committing data.
 - **XML request integrity:** `DeleteObjects`, `PutObjectRetention`,
-  `PutObjectLegalHold`, `PutBucketLifecycle`, and the other XML configuration
-  endpoints accept `Content-MD5` or a supported checksum header as body
-  integrity and reject missing or mismatched integrity before mutation.
+  `PutObjectLegalHold`, and `PutBucketLifecycle` accept `Content-MD5` or a
+  supported checksum header as body integrity and reject missing or mismatched
+  integrity before mutation. Other XML configuration endpoints were not
+  broadened and do not reject a missing Content-MD5 or checksum header,
+  including `PutBucketVersioning`, object-lock configuration, policy, tagging,
+  notification, encryption, replication, `PutObjectTagging`, ACLs,
+  `RestoreObject`, and `CompleteMultipartUpload`.
 - **Reads and listings:** `GetObject`/`HeadObject` honor
   `x-amz-checksum-mode: ENABLED` for suitable full responses.
   `ListObjects`/`ListObjectsV2`/`ListObjectVersions` expose only
@@ -251,13 +255,17 @@ default, or both; object `<Retention>` supports `EventHold` and
 - The default OpenStor CLI clients keep `TrailingHeaders` disabled; explicit
   checksum options require a separately constructed checksum-enabled SDK client.
   This is a client policy, not a requirement to disable checksums on the server.
-- Recent OpenStor SDK v8 clients expose checksum, `GetPart`, multipart VersionId
-  (including additive initiation/abort result APIs), event-hold DTOs, conditional
-  copy/completion, and bulk-delete per-item ETag options. The SDK object-level
-  ceiling is 50 TB with a 5 TiB unknown-size memory estimate; explicit
-  `UploadLimits` can be configured. 32-bit clients report an error when
-  `GetObjectAttributes` values exceed the platform `int` range; server releases
-  target 64-bit platforms only.
+- **Availability:** the modern APIs and limits on this page exist at the
+  reviewed feature commits; they are not necessarily present in current public
+  releases or Go module proxies. Verify the release or proxy version you
+  consume before relying on them.
+- At the reviewed OpenStor SDK v8 feature commits, the SDK exposes checksum,
+  `GetPart`, multipart VersionId (including additive initiation/abort result
+  APIs), event-hold DTOs, conditional copy/completion, and bulk-delete per-item
+  ETag options. The SDK object-level ceiling is 50 TB with a 5 TiB unknown-size
+  memory estimate; explicit `UploadLimits` can be configured. 32-bit clients
+  report an error when `GetObjectAttributes` values exceed the platform `int`
+  range; server releases target 64-bit platforms only.
 - CLI `cp`, `mirror`, and `retention set` accept `--event-hold` and
   `--event-hold-duration`; `retention info`/`stat` display effective event-hold
   state. CLI and Console return user-readable typed errors for event hold,

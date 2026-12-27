@@ -164,6 +164,73 @@ class ModernDocumentationContractTests(unittest.TestCase):
             "TargetFormatVersion", "not verified",
         ], "migrator.md")
 
+
+    def test_xml_integrity_scope_is_exactly_four_endpoints(self):
+        en = self.read("s3-api-compatibility.md")
+        zh = self.read("zh-cn-s3-api-compatibility.md")
+        en_flat = re.sub(r"\s+", " ", en)
+        zh_flat = re.sub(r"\s+", " ", zh).replace("、 ", "、")
+        self.assertIn(
+            "`DeleteObjects`, `PutObjectRetention`, `PutObjectLegalHold`, and `PutBucketLifecycle` accept",
+            en_flat,
+        )
+        self.assertIn("Other XML configuration endpoints were not broadened", en_flat)
+        for needle in ["PutBucketVersioning", "PutBucketLifecycle", "CompleteMultipartUpload"]:
+            self.assertIn(needle, en)
+        self.assertNotIn("and the other XML configuration endpoints", en)
+        self.assertNotIn("other XML configuration endpoints accept", en)
+        self.assertIn(
+            "仅 `DeleteObjects`、`PutObjectRetention`、`PutObjectLegalHold` 与 `PutBucketLifecycle` 四个端点接受",
+            zh_flat,
+        )
+        self.assertIn("其他 XML 配置端点未被扩展", zh_flat)
+        for needle in ["PutBucketVersioning", "PutBucketLifecycle", "CompleteMultipartUpload"]:
+            self.assertIn(needle, zh)
+        self.assertNotIn("等 XML 配置端点接受", zh)
+
+    def test_chinese_compatibility_content(self):
+        zh = self.read("zh-cn-s3-api-compatibility.md")
+        self.assertContainsAll(zh, [
+            "CRC32", "CRC32C", "CRC64NVME", "SHA1", "SHA256", "SHA512",
+            "MD5", "XXHASH3", "XXHASH64", "XXHASH128",
+            "50,000,000,000,000", "5 TiB", "5 GiB", "10,000",
+            "STREAMING-UNSIGNED-PAYLOAD-TRAILER",
+            "STREAMING-AWS4-HMAC-SHA256-PAYLOAD-TRAILER",
+            "GetObjectAttributes", "GetPart", "DeleteMarker", "412",
+            "X-OpenStor-Internal-s3-event-hold-v1",
+            "S3 Express", "KMS", "注解", "诊断",
+        ], "zh-cn-s3-api-compatibility.md")
+
+    def test_availability_caveat_for_sdk_cli_claims(self):
+        for page in ("cli-sdk.md", "s3-api-compatibility.md"):
+            text = re.sub(r"\s+", " ", self.read(page))
+            self.assertContainsAll(text, [
+                "feature commits",
+                "not necessarily present in current public releases or Go module proxies",
+            ], page)
+        for page in ("zh-cn-cli-sdk.md", "zh-cn-s3-api-compatibility.md"):
+            text = re.sub(r"\s+", "", self.read(page))
+            for needle in ("功能提交", "未必已包含在当前公开发布版本或Go模块代理中"):
+                with self.subTest(label=page, needle=needle):
+                    self.assertIn(needle, text)
+        self.assertNotIn("Current OpenStor CLI/Console and OpenStor SDK v8 support", self.read("cli-sdk.md"))
+        self.assertNotIn("Recent OpenStor SDK v8", self.read("s3-api-compatibility.md"))
+        self.assertNotIn("新版 OpenStor SDK v8 提供", self.read("zh-cn-s3-api-compatibility.md"))
+
+    def test_migrator_context_invariants_bilingual(self):
+        en = self.read("migrator.md")
+        zh = self.read("zh-cn-migrator.md")
+        self.assertContainsAll(en, [
+            "Object Lock enabled", "unversioned form", "literal `null` form",
+            "physical part layout", "part 1 covering the whole logical object size",
+            "internal `actual-size`", "decrypted size",
+        ], "migrator.md")
+        self.assertContainsAll(zh, [
+            "Object Lock", "未启用版本控制", "字面 `null`",
+            "物理分片布局", "第 1 片覆盖整个逻辑对象大小",
+            "内部 `actual-size`", "解密后大小",
+        ], "zh-cn-migrator.md")
+
     def test_bilingual_navigation_pair(self):
         nav = (ROOT / "_data/nav.yml").read_text(encoding="utf-8")
         self.assertIn("en: s3-api-compatibility", nav)

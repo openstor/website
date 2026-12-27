@@ -41,15 +41,24 @@ the stated validation:
 | Source MinIO key | Target OpenStor key | Validation required before preservation |
 | --- | --- | --- |
 | `x-minio-internal-s3-checksum-v1` | `X-OpenStor-Internal-S3-Checksum-V1` | Strict V1 checksum metadata; supported algorithm/type matrix; valid base64 digest; composite digest has positive part count and CRC64NVME never uses `COMPOSITE` |
-| `x-minio-internal-s3-part-checksums-v1` | `X-OpenStor-Internal-S3-Part-Checksums-V1` | Strict V1 part state; non-empty consecutive parts starting at 1; valid sizes/digests; requires checksum metadata; sizes total logical object size; finalized digest/algorithm/type match checksum metadata |
-| `x-minio-internal-s3-upload-identity-v1` | `X-OpenStor-Internal-S3-Upload-Identity-V1` | Strict V1 upload identity; `completed` is true; bucket/object match the converted object; version/null state matches the converted object version |
+| `x-minio-internal-s3-part-checksums-v1` | `X-OpenStor-Internal-S3-Part-Checksums-V1` | Strict V1 part state; non-empty consecutive parts starting at 1; valid sizes/digests; requires checksum metadata; sizes total target logical object size; finalized digest/algorithm/type match checksum metadata; state must match the converted physical part layout: unmarked state matches physical part numbers and logical per-part sizes, while marker-compacted state matches multi-part physical layout exactly or is physical part 1 covering the whole logical object size |
+| `x-minio-internal-s3-upload-identity-v1` | `X-OpenStor-Internal-S3-Upload-Identity-V1` | Strict V1 upload identity; `completed` is true; bucket/object match the converted object; version/null state matches the converted object version; a zero-version object requires the empty unversioned form for an unversioned bucket and the literal `null` form for a versioning-enabled or suspended bucket |
 | `x-minio-internal-s3-logical-parts-v1` | `X-OpenStor-Internal-S3-Logical-Parts-V1` | Canonical base64 SHA-256 marker equal to the logical-part marker of the exact raw part-state value; requires part state; multi-part state requires matching completed upload identity |
-| `x-minio-internal-s3-event-hold-v1` | `X-OpenStor-Internal-s3-event-hold-v1` | Strict event-hold state JSON; valid `GOVERNANCE`/`COMPLIANCE` mode, `ON`/`OFF` state, and bounded single-unit duration; `ON` requires duration; `OFF` requires nonzero high-water and release times |
+| `x-minio-internal-s3-event-hold-v1` | `X-OpenStor-Internal-s3-event-hold-v1` | Strict event-hold state JSON; valid `GOVERNANCE`/`COMPLIANCE` mode, `ON`/`OFF` state, and bounded single-unit duration; `ON` requires duration; `OFF` requires nonzero high-water and release times; the converted bucket must have Object Lock enabled from its converted object-lock configuration |
 
 Delete markers cannot carry any of these state keys. The migrator rejects
 partial, conflicting, unknown-field, wrong-version, mismatched-identity, bad
-marker-hash, or invalid algorithm/type/digest forms before any write; it never
-drops a field to make conversion succeed.
+marker-hash, invalid algorithm/type/digest, part-state physical layout mismatch,
+marker-shape mismatch, zero-version identity/versioning mismatch, or event-hold
+state on a bucket without Object Lock enabled before any write; it never drops
+a field to make conversion succeed.
+
+Logical object size follows the target `crypto.GetActualSize` rules: compressed
+objects use internal `actual-size`, encrypted non-compressed objects use
+decrypted size, and legacy plaintext objects fall back to part size when actual
+sizes are absent. Part-state totals and per-part sizes must remain coherent with
+that layout; malformed compressed or encrypted layouts are rejected before
+writes.
 
 ### Explicitly rejected source metadata
 

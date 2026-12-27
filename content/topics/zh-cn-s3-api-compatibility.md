@@ -63,10 +63,12 @@ OpenStor 支持十种校验和算法。值均为原始摘要的 base64 编码，
   而不是 `aws-chunked` 框架字节；最终零块与 trailer 在提交元数据或重命名前
   被完整读取并验证。畸形分块、重复/冲突选择、非法 base64、截断、尾随垃圾或
   在完成前取消都不会提交数据。
-- **XML 请求完整性：** `DeleteObjects`、`PutObjectRetention`、
-  `PutObjectLegalHold`、`PutBucketLifecycle` 等 XML 配置端点接受
-  `Content-MD5` 或受支持的校验和头作为请求体完整性，并在变更前拒绝缺失或
-  不匹配的完整性。
+- **XML 请求完整性：** 仅 `DeleteObjects`、`PutObjectRetention`、
+  `PutObjectLegalHold` 与 `PutBucketLifecycle` 四个端点接受 `Content-MD5`
+  或受支持的校验和头作为请求体完整性，并在变更前拒绝缺失或不匹配的完整性。
+  其他 XML 配置端点未被扩展，不会因缺失 Content-MD5 或校验和头而拒绝请求，
+  包括 `PutBucketVersioning`、对象锁定配置、策略、标签、通知、加密、复制、
+  `PutObjectTagging`、ACL、`RestoreObject` 与 `CompleteMultipartUpload`。
 - **读取与列表：** `GetObject`/`HeadObject` 在合适的完整响应中支持
   `x-amz-checksum-mode: ENABLED`。对象/版本列表只返回 `ChecksumAlgorithm` 与
   `ChecksumType`，不会返回逐对象摘要值。`GetObjectAttributes` 支持
@@ -201,11 +203,13 @@ Event hold 在固定 `GOVERNANCE`/`COMPLIANCE` 保留与 legal hold 之外提供
 
 - 默认 OpenStor CLI 客户端保持 `TrailingHeaders` 关闭；显式校验和选项需要单独
   构造启用校验和的 SDK 客户端。这是客户端策略，并非要求服务端关闭校验和。
-- 新版 OpenStor SDK v8 提供校验和、`GetPart`、分片 VersionId（含新增初始化/中止
-  结果 API）、event-hold 模型、条件复制/完成、以及批量删除逐项 ETag 选项。SDK
-  对象级上限为 50 TB，未知大小内存估算默认 5 TiB；可显式配置 `UploadLimits`。
-  32 位客户端在 `GetObjectAttributes` 数值超出平台 `int` 范围时返回明确错误；
-  服务端发布仅面向 64 位平台。
+- **可用性说明：** 本页的现代 API 与限制仅存在于经审查的功能提交中，未必已包含
+  在当前公开发布版本或 Go 模块代理中。使用前请核对实际使用的发布版本或代理版本。
+- 在经审查的 OpenStor SDK v8 功能提交中，SDK 提供校验和、`GetPart`、分片
+  VersionId（含新增初始化/中止结果 API）、event-hold 模型、条件复制/完成、以及
+  批量删除逐项 ETag 选项。SDK 对象级上限为 50 TB，未知大小内存估算默认 5 TiB；
+  可显式配置 `UploadLimits`。32 位客户端在 `GetObjectAttributes` 数值超出平台
+  `int` 范围时返回明确错误；服务端发布仅面向 64 位平台。
 - CLI `cp`、`mirror` 与 `retention set` 支持 `--event-hold` 与
   `--event-hold-duration`；`retention info`/`stat` 显示有效 event-hold 状态。
   CLI 与 Console 为 event hold、条件删除和校验和失败返回类型化的用户可读错误。

@@ -39,14 +39,19 @@ OpenStor Migrator 是位于 [openstor/migrator](https://github.com/openstor/migr
 | 源 MinIO 键 | 目标 OpenStor 键 | 保留前必须通过的校验 |
 | --- | --- | --- |
 | `x-minio-internal-s3-checksum-v1` | `X-OpenStor-Internal-S3-Checksum-V1` | 严格 V1 校验和元数据；受支持的算法/类型矩阵；合法 base64 摘要；COMPOSITE 带正整数分片数且 CRC64NVME 不得使用 COMPOSITE |
-| `x-minio-internal-s3-part-checksums-v1` | `X-OpenStor-Internal-S3-Part-Checksums-V1` | 严格 V1 分片状态；非空且从 1 开始连续的分片；合法大小/摘要；必须伴随校验和元数据；分片大小合计等于逻辑对象大小；完成计算结果与校验和元数据一致 |
-| `x-minio-internal-s3-upload-identity-v1` | `X-OpenStor-Internal-S3-Upload-Identity-V1` | 严格 V1 上传身份；`completed` 为 true；桶名/对象名与转换对象一致；版本/null 状态与转换对象版本一致 |
+| `x-minio-internal-s3-part-checksums-v1` | `X-OpenStor-Internal-S3-Part-Checksums-V1` | 严格 V1 分片状态；非空且从 1 开始连续的分片；合法大小/摘要；必须伴随校验和元数据；分片大小合计等于目标逻辑对象大小；完成计算结果与校验和元数据一致；状态必须匹配转换后的物理分片布局：无标记状态匹配物理分片号与逐片逻辑大小，带标记的压缩状态完全匹配多分片物理布局，或在仅有一个物理分片时必须是第 1 片覆盖整个逻辑对象大小 |
+| `x-minio-internal-s3-upload-identity-v1` | `X-OpenStor-Internal-S3-Upload-Identity-V1` | 严格 V1 上传身份；`completed` 为 true；桶名/对象名与转换对象一致；版本/null 状态与转换对象版本一致；零版本对象在未启用版本控制的桶中必须使用空形式，在启用或暂停版本控制的桶中必须使用字面 `null` 形式 |
 | `x-minio-internal-s3-logical-parts-v1` | `X-OpenStor-Internal-S3-Logical-Parts-V1` | 规范 base64 SHA-256 标记等于原始分片状态值的逻辑分片标记；要求存在分片状态；多分片状态要求匹配的已完成上传身份 |
-| `x-minio-internal-s3-event-hold-v1` | `X-OpenStor-Internal-s3-event-hold-v1` | 严格 event-hold 状态 JSON；合法 `GOVERNANCE`/`COMPLIANCE` 模式、`ON`/`OFF` 状态与有界单一时长单位；`ON` 要求时长；`OFF` 要求非零高水位与释放时间 |
+| `x-minio-internal-s3-event-hold-v1` | `X-OpenStor-Internal-s3-event-hold-v1` | 严格 event-hold 状态 JSON；合法 `GOVERNANCE`/`COMPLIANCE` 模式、`ON`/`OFF` 状态与有界单一时长单位；`ON` 要求时长；`OFF` 要求非零高水位与释放时间；转换后的存储桶必须依据其对象锁定配置启用 Object Lock |
 
 删除标记不能携带以上任何状态键。部分、冲突、未知字段、错误版本、身份不匹配、
-标记哈希错误或算法/类型/摘要非法等状态都会在首次写入前被拒绝，绝不会通过丢弃
-字段来使转换成功。
+标记哈希错误、算法/类型/摘要非法、分片状态与物理分片布局不匹配、标记形状不匹配、
+零版本身份与版本控制状态不匹配，或未启用 Object Lock 的桶上的 event-hold 状态
+都会在首次写入前被拒绝，绝不会通过丢弃字段来使转换成功。
+
+逻辑对象大小遵循目标 `crypto.GetActualSize` 规则：压缩对象使用内部 `actual-size`，
+未压缩的加密对象使用解密后大小，旧版明文对象在缺少实际大小时回退到分片大小。
+分片状态合计与逐片大小必须与该布局一致，畸形压缩或加密布局在首次写入前被拒绝。
 
 ### 明确拒绝的源元数据
 

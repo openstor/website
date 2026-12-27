@@ -30,8 +30,12 @@ See the [SDK README](https://github.com/openstor/openstor-sdk/blob/main/README.m
 
 ### Modern S3 client behavior
 
-Current OpenStor CLI/Console and OpenStor SDK v8 support the modern S3 contract
-described in [S3 API compatibility](/topics/s3-api-compatibility/):
+The modern S3 contract is implemented at the reviewed OpenStor CLI/Console and
+OpenStor SDK v8 feature commits described in
+[S3 API compatibility](/topics/s3-api-compatibility/). These are development
+feature commits reviewed for this compatibility contract; they are not
+necessarily present in current public releases or Go module proxies. Verify the
+release or proxy version you consume before relying on these APIs.
 
 - **Checksums and streaming integrity:** the server verifies header and trailer
   checksums over decoded bytes, adopts default CRC64NVME/FULL_OBJECT for new
