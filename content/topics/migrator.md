@@ -3,7 +3,7 @@ title = "Migration from MinIO"
 description = "Convert supported offline MinIO Erasure XL deployments to OpenStor OSXL 1.0 with the standalone OpenStor Migrator: supported matrix, safety invariants, CLI workflow, and Kubernetes notes."
 +++
 
-OpenStor Migrator is a standalone, GNU AGPL-3.0 migration tool in the [openstor/migrator](https://github.com/openstor/migrator) repository. It converts supported MinIO deployments and their on-disk metadata into OpenStor's native **OSXL 1.0** format. It is a separate repository from the Apache-2.0 OpenStor server and shares only the public Apache-2.0 `pkg/osxl`, `pkg/migration`, `pkg/s3/checksum`, and `pkg/bucket/object/lock` packages.
+OpenStor Migrator is a standalone, GNU AGPL-3.0 migration tool in the [openstor/migrator](https://github.com/openstor/migrator) repository. It converts supported MinIO deployments and their on-disk metadata into OpenStor's native **OSXL 1.0** format. It is a separate repository from the Apache-2.0 OpenStor server; its production/root module shares only the public Apache-2.0 `pkg/osxl`, `pkg/migration`, `pkg/s3/checksum`, and `pkg/bucket/object/lock` packages. The nested test driver module has test-only MinIO/provenance dependencies, and `Dockerfile.test` builds the pinned MinIO source for E2E; neither is a production runtime dependency of the migrator binary.
 
 Migration is a **source-preserving, whole-cluster, offline** operation. A conversion validates the complete supported source topology and metadata before its first write, rejects unsupported states explicitly, and never leaves a partially converted deployment silently bootable.
 
@@ -76,10 +76,14 @@ writes.
   `X-OpenStor-Internal-` / `x-openstor-internal-`, SSE-KMS metadata, and
   invalid event-hold forms are rejected before the first write.
 - **Target contract pin:** the migrator module pins
-  `github.com/openstor/openstor v0.0.0-20261227040235-d435b92230d6` for the
-  public `pkg/osxl`, `pkg/migration`, `pkg/s3/checksum`, and
-  `pkg/bucket/object/lock` validation packages. No OpenStor `internal/` package
-  is imported and no AGPL code is moved into Apache-2.0 repositories.
+  `github.com/openstor/openstor v0.0.0-20261227040235-d435b92230d6` (commit
+  `d435b92230d6`) for the public `pkg/osxl`, `pkg/migration`,
+  `pkg/s3/checksum`, and `pkg/bucket/object/lock` validation packages. That
+  target commit is currently unpublished and may not be resolvable from public
+  Go module proxies; resolving or building against it requires access to the
+  pinned OpenStor source/workspace cache until it is published. No OpenStor
+  `internal/` package is imported and no AGPL code is moved into Apache-2.0
+  repositories.
 
 ### Verification boundary and not-verified real-source scenarios
 

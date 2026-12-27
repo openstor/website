@@ -245,3 +245,11 @@ Event hold 在固定 `GOVERNANCE`/`COMPLIANCE` 保留与 legal hold 之外提供
 [对象锁定与保留](/topics/zh-cn-bucket-retention/)、
 [存储桶复制](/topics/zh-cn-bucket-replication/)、
 [CLI 与 SDK](/topics/zh-cn-cli-sdk/)。
+
+实现契约的源码（固定提交）：
+[校验和编解码器与矩阵](https://github.com/openstor/openstor/blob/d435b92230d65a65942202e1be2671ec27e9dd9b/pkg/s3/checksum/algorithm.go)、
+[校验和元数据](https://github.com/openstor/openstor/blob/d435b92230d65a65942202e1be2671ec27e9dd9b/pkg/s3/checksum/metadata.go)、
+[对象/分片限制](https://github.com/openstor/openstor/blob/d435b92230d65a65942202e1be2671ec27e9dd9b/internal/storage/types/constants.go)、
+[条件匹配/删除](https://github.com/openstor/openstor/blob/d435b92230d65a65942202e1be2671ec27e9dd9b/internal/s3api/object-conditional-match.go)、
+[event hold 状态](https://github.com/openstor/openstor/blob/d435b92230d65a65942202e1be2671ec27e9dd9b/pkg/bucket/object/lock/event_hold.go)
+与 [GetPart](https://github.com/openstor/openstor/blob/d435b92230d65a65942202e1be2671ec27e9dd9b/internal/s3api/object-part-handler.go)。

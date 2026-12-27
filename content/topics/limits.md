@@ -124,8 +124,8 @@ current object's stored tags under the commit lock, before returning a match or
 absence result. Signature V2, anonymous requests and unsigned conditions are
 rejected. These requirements do not change the existing create-only contract.
 
-Plain and multipart validators, including the validators exposed for SSE-S3,
-SSE-KMS and SSE-C objects, are supported. The old object's encryption metadata
+Plain and multipart validators, including the validators exposed for supported
+SSE-S3 and SSE-C objects, are supported. The old object's encryption metadata
 determines its validator; encryption headers on the new upload do not determine
 the old ETag. Key-unsealing errors remain errors rather than being treated as a
 mismatch. Compressed current objects, filesystem directory objects and missing

@@ -3,7 +3,7 @@ title = "从 MinIO 迁移"
 description = "使用独立的 OpenStor Migrator 将受支持的离线 MinIO Erasure XL 部署转换为 OpenStor OSXL 1.0：支持矩阵、安全不变量、CLI 工作流与 Kubernetes 说明。"
 +++
 
-OpenStor Migrator 是位于 [openstor/migrator](https://github.com/openstor/migrator) 仓库中的独立迁移工具，采用 **GNU AGPL-3.0** 许可证。它将受支持的 MinIO 部署及其磁盘元数据转换为 OpenStor 原生的 **OSXL 1.0** 格式。它与采用 Apache-2.0 许可证的 OpenStor 服务端分属独立仓库，两者仅共享公开的 Apache-2.0 `pkg/osxl`、`pkg/migration`、`pkg/s3/checksum` 与 `pkg/bucket/object/lock` 包。
+OpenStor Migrator 是位于 [openstor/migrator](https://github.com/openstor/migrator) 仓库中的独立迁移工具，采用 **GNU AGPL-3.0** 许可证。它将受支持的 MinIO 部署及其磁盘元数据转换为 OpenStor 原生的 **OSXL 1.0** 格式。它与采用 Apache-2.0 许可证的 OpenStor 服务端分属独立仓库；其生产/根模块只共享公开的 Apache-2.0 `pkg/osxl`、`pkg/migration`、`pkg/s3/checksum` 与 `pkg/bucket/object/lock` 包。嵌套的测试驱动模块带有仅用于测试的 MinIO/来源依赖，`Dockerfile.test` 只为端到端测试构建固定版本的 MinIO 源码；两者都不是迁移工具二进制的生产运行时依赖。
 
 迁移是一项**保留源数据、面向全集群的离线**操作。转换过程会在首次写入前验证完整的受支持源拓扑和元数据，对不受支持的状态明确予以拒绝，绝不会留下可静默启动的部分转换部署。
 
@@ -66,9 +66,12 @@ OpenStor Migrator 是位于 [openstor/migrator](https://github.com/openstor/migr
   free-version 状态、源中已使用 `X-OpenStor-Internal-` / `x-openstor-internal-`
   的键、SSE-KMS 元数据与非法 event-hold 形式都在首次写入前拒绝。
 - **目标契约固定版本：**迁移工具模块固定
-  `github.com/openstor/openstor v0.0.0-20261227040235-d435b92230d6`，使用公开
-  `pkg/osxl`、`pkg/migration`、`pkg/s3/checksum` 与 `pkg/bucket/object/lock`
-  校验包；不导入任何 OpenStor `internal/` 包，也不把 AGPL 代码移入 Apache-2.0 仓库。
+  `github.com/openstor/openstor v0.0.0-20261227040235-d435b92230d6`（提交
+  `d435b92230d6`），使用公开 `pkg/osxl`、`pkg/migration`、`pkg/s3/checksum`
+  与 `pkg/bucket/object/lock` 校验包。该目标提交当前尚未公开发布，可能无法从公开
+  Go 模块代理解析；在发布之前，解析或构建时需要访问固定版本的 OpenStor
+  源码/工作区缓存。不导入任何 OpenStor `internal/` 包，也不把 AGPL 代码移入
+  Apache-2.0 仓库。
 
 ### 验证边界与未验证的真实源场景
 
