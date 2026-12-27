@@ -82,6 +82,26 @@ Replication configuration applied successfully to myopenstor/srcbucket.
 
 ![head](/docs-assets/zh_CN/bucket/replication/HEAD_bucket_replication.png)
 
+## 现代校验和、身份与 event-hold 复制
+
+- 高级复制请求使用 `X-OpenStor-Source-*` 与 `x-openstor-force-delete`，不接受旧
+  `X-Minio-*` 请求头；服务端内部 `X-OpenStor-Internal-*` 元数据不会作为 HTTP 请求头
+  发送。校验和算法/类型、event hold、源 VersionId 与原始上传身份仅通过有界认证字段
+  传输；普通客户端无法设置，认证目标请求需要 `s3:ReplicateObject`。
+- 分片校验和状态通过目标分片 API 按原始逻辑分片边界、目标计算并验证的分片摘要和
+  标准完成 XML 复制；超过 5 TiB 的大分片对象即使没有旧校验和状态也使用该有界路径。
+- 目标在源端标记 `COMPLETED` 前验证内容、校验和、分片/上传身份指纹、ETag、
+  VersionId、MTime、逻辑大小、元数据与 event-hold 状态；失败或取消保持
+  `PENDING`/`FAILED`，不会报告部分成功。
+- Event hold 仅在源/目标均启用 Object Lock 时复制；`ON -> OFF` 释放通过专用认证
+  保留更新复制，目标按目标时间、已存时长与已有下限重新计算最终日期，不复制过期源
+  时间戳。元数据复制显式比较 event hold 与校验和状态。
+- 后台复制 **不支持 SSE-C**（服务端不持有客户密钥）；支持 SSE-S3/本地加密。
+  SSE-KMS、外部 KMS 与 SSE-C 后台复制均被排除。详见
+  [S3 API 兼容性](/topics/zh-cn-s3-api-compatibility/)、
+  [对象锁定指南](/topics/zh-cn-bucket-retention/)与
+  [CLI 与 SDK](/topics/zh-cn-cli-sdk/)。
+
 ## 进一步探索
 - [OpenStor存储桶版本控制实现](/topics/zh-cn-bucket-versioning/)
 - [OpenStor客户端快速入门指南](https://github.com/openstor/openstor-cli#readme)

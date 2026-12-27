@@ -24,6 +24,58 @@ OpenStor Migrator 是位于 [openstor/migrator](https://github.com/openstor/migr
 
 受支持的源特性包括：未启用版本控制、已启用版本控制和已暂停版本控制的存储桶；null 版本、多版本与删除标记版本；内联与外部纠删码对象；已完成的分段上传对象；用户元数据、标签、对象锁定/保留/合规保留（legal-hold）元数据；受支持的压缩布局；SSE-C 与本地 SSE-S3；存储桶元数据（版本控制、对象锁定、策略、不含分层转换的生命周期、标签、配额、AES256 加密、Webhook 通知）；原生 IAM 用户、用户组、策略、映射和服务账号；以及受支持的服务端配置子系统。完整列表与所有拒绝规则请参见 [Migrator 规范](https://github.com/openstor/migrator/blob/main/docs/specs/2026-12-25-openstor-migrator-spec.md)。
 
+## 现代 S3 元数据转换行为
+
+迁移工具使用公开 Apache-2.0 的 OpenStor 目标编解码包（`pkg/s3/checksum` 与
+`pkg/bucket/object/lock`）校验现代对象状态元数据，只有在完整状态有效且内部一致时
+才逐字节保留。`migration.TargetFormatVersion` 保持为 `1`；不引入 OSXL 版本变更或
+新存储格式。
+
+### 接受的版本化源状态键
+
+以下精确 MinIO 命名空间键（键名不区分大小写，目标使用规范拼写）只有通过校验后才
+映射并保留：
+
+| 源 MinIO 键 | 目标 OpenStor 键 | 保留前必须通过的校验 |
+| --- | --- | --- |
+| `x-minio-internal-s3-checksum-v1` | `X-OpenStor-Internal-S3-Checksum-V1` | 严格 V1 校验和元数据；受支持的算法/类型矩阵；合法 base64 摘要；COMPOSITE 带正整数分片数且 CRC64NVME 不得使用 COMPOSITE |
+| `x-minio-internal-s3-part-checksums-v1` | `X-OpenStor-Internal-S3-Part-Checksums-V1` | 严格 V1 分片状态；非空且从 1 开始连续的分片；合法大小/摘要；必须伴随校验和元数据；分片大小合计等于逻辑对象大小；完成计算结果与校验和元数据一致 |
+| `x-minio-internal-s3-upload-identity-v1` | `X-OpenStor-Internal-S3-Upload-Identity-V1` | 严格 V1 上传身份；`completed` 为 true；桶名/对象名与转换对象一致；版本/null 状态与转换对象版本一致 |
+| `x-minio-internal-s3-logical-parts-v1` | `X-OpenStor-Internal-S3-Logical-Parts-V1` | 规范 base64 SHA-256 标记等于原始分片状态值的逻辑分片标记；要求存在分片状态；多分片状态要求匹配的已完成上传身份 |
+| `x-minio-internal-s3-event-hold-v1` | `X-OpenStor-Internal-s3-event-hold-v1` | 严格 event-hold 状态 JSON；合法 `GOVERNANCE`/`COMPLIANCE` 模式、`ON`/`OFF` 状态与有界单一时长单位；`ON` 要求时长；`OFF` 要求非零高水位与释放时间 |
+
+删除标记不能携带以上任何状态键。部分、冲突、未知字段、错误版本、身份不匹配、
+标记哈希错误或算法/类型/摘要非法等状态都会在首次写入前被拒绝，绝不会通过丢弃
+字段来使转换成功。
+
+### 明确拒绝的源元数据
+
+- **MinIO 内部 `crc` 绝不是 S3 逻辑校验和。** 键 `x-minio-internal-crc` 属于
+  不透明/bitrot 相关元数据；迁移工具明确拒绝它，绝不映射为
+  `X-OpenStor-Internal-S3-Checksum-V1` 或其他逻辑校验和键，也不会静默丢弃。
+  包含该键的源对象会以退出码 `2` 阻断转换。
+- **活动分片状态继续被阻断。** `.minio.sys/multipart` 状态被拒绝；用户元数据中的
+  `x-minio-multipart-checksum` / `x-minio-multipart-checksum-type` 作为活动分片
+  校验和标记被拒绝。
+- **未知或保留键 fail closed。** 未知 `x-minio-internal-*` 键、transition/tier/
+  free-version 状态、源中已使用 `X-OpenStor-Internal-` / `x-openstor-internal-`
+  的键、SSE-KMS 元数据与非法 event-hold 形式都在首次写入前拒绝。
+- **目标契约固定版本：**迁移工具模块固定
+  `github.com/openstor/openstor v0.0.0-20261227040235-d435b92230d6`，使用公开
+  `pkg/osxl`、`pkg/migration`、`pkg/s3/checksum` 与 `pkg/bucket/object/lock`
+  校验包；不导入任何 OpenStor `internal/` 包，也不把 AGPL 代码移入 Apache-2.0 仓库。
+
+### 验证边界与未验证的真实源场景
+
+固定的真实 MinIO 源不会发出上述精确版本化 `s3-*-v1` 源键，因此接受的映射仅通过
+合成转换夹具、目标公开编解码器往返及单元/竞态测试验证；历史四节点真实源 E2E 是在
+较早的 OpenStor `5de4f9c738e9aeebd5cf670776e6bcaf2d8a855c` 目标上、现代状态映射
+出现之前通过的。**未验证：**携带 `x-minio-internal-crc`（预期拒绝）或精确版本化
+校验和/上传身份/逻辑分片/event-hold 键的真实 MinIO 源 E2E，以及迁移这些状态后对
+OpenStor `d435b92230d6` 目标的真实回读。这些真实源场景仍未验证，需要新的 E2E 运行；
+不得把单元或往返证据报告为真实源验证。当前证据见
+[迁移工具状态](https://github.com/openstor/migrator/blob/main/docs/zh_CN/status.md)。
+
 ## 安全不变量
 
 1. **故障关闭（fail-closed）。** 未知的格式、版本、字段、元数据键、加密或压缩方案、拓扑状态及授权语义都会在首次写入前被拒绝。

@@ -5,9 +5,7 @@ description = "Bucket replication is designed to replicate selected objects in a
 
 Bucket replication is designed to replicate selected objects in a bucket to a destination bucket.
 
-The contents of this page have been migrated to the new [OpenStor Baremetal Documentation: Bucket Replication](https://docs.min.io/openstor/baremetal/replication/replication-overview.html#) page. The [Bucket Replication](https://docs.min.io/openstor/baremetal/replication/replication-overview.html#) section includes dedicated tutorials for configuring one-way "Active-Passive" and two-way "Active-Active" bucket replication. Please update your bookmarks to use the new OpenStor documentation, as this legacy documentation will be deprecated and removed in the future.
-
-To replicate objects in a bucket to a destination bucket on a target site either in the same cluster or a different cluster, start by enabling [versioning](/topics/versioning/) for both source and destination buckets. Finally, the target site and the destination bucket need to be configured on the source OpenStor server.
+To replicate objects in a bucket to a destination bucket on a target site either in the same cluster or a different cluster, start by enabling [versioning](/topics/versioning/) for both source and destination buckets. Finally, the target site and the destination bucket need to be configured on the source OpenStor server. This page covers the server and CLI behavior; see [S3 API compatibility](/topics/s3-api-compatibility/) for the complete modern protocol contract.
 
 ## Highlights
 - Supports source and destination buckets to have the same name unlike AWS S3, addresses variety of usecases such as *Splunk*, *Veeam* site to site DR.
@@ -186,6 +184,57 @@ remote replication target using the `openstor-cli admin bucket remote add` comma
 ```
  openstor-cli admin bucket remote add myopenstor/srcbucket https://accessKey:secretKey@replica-endpoint:9000/destbucket --service replication --region us-east-1 --sync --healthcheck-seconds 100
 ```
+
+## Modern checksum, identity, and event-hold replication
+
+OpenStor replicates modern integrity and retention state without using legacy
+wire aliases or unbounded metadata headers:
+
+- **Authenticated transport:** advanced replication requests use
+  `X-OpenStor-Source-*` headers and `x-openstor-force-delete`. Legacy
+  `X-Minio-*` request headers are not accepted. Server internal
+  `X-OpenStor-Internal-*` metadata is never emitted as HTTP request headers;
+  checksum algorithm/type, event hold, source VersionId, and original upload
+  identity travel only in bounded authenticated
+  `X-OpenStor-Source-*` fields. Ordinary clients cannot set them, and
+  authenticated destination mutations require `s3:ReplicateObject`, including
+  multipart initiation, part upload, completion, copy, and the dedicated
+  retention update.
+- **Multipart checksum state:** checksum/part state is replicated through the
+  destination multipart API using the original logical part boundaries. Each
+  source part is read from the authoritative version, uploaded with its
+  independently computed digest, and completion uses standard
+  `CompleteMultipartUpload` XML containing every part digest. This keeps
+  per-request state bounded (including states larger than 8 KiB) and supports
+  the full 10,000-part contract. Source VersionId, original upload identity,
+  and `X-OpenStor-Source-ETag` completion preservation prevent replication loops
+  and preserve identity.
+- **Large objects:** multipart objects above 5 TiB use the bounded multipart
+  replication path even when they carry no legacy checksum state. SSE-S3/local
+  encryption is supported; **SSE-C background replication is unsupported**
+  because the server does not hold the customer key.
+- **Verification and failure:** the destination verifies content, checksum
+  algorithm/type/digest, part-state/upload-identity fingerprints, ETag, VersionId,
+  MTime, logical size, metadata, and event-hold state before the source is
+  marked `COMPLETED`. Any failure or cancellation leaves `PENDING`/`FAILED`,
+  aborts stale destination multipart uploads, and never reports partial success.
+- **Event-hold release:** event hold is replicated only when both source and
+  destination buckets have Object Lock enabled. Releasing `ON -> OFF` on the
+  source uses the dedicated authenticated retention update, not CopyObject
+  metadata inheritance. The destination computes its own final date from
+  destination time, stored duration, and existing high-water/explicit-minimum
+  floors rather than copying stale source timestamps. Metadata-only replication
+  compares event-hold and checksum state explicitly and repairs divergence.
+- **Locking and snapshots:** transfers use an immutable source version snapshot
+  and short final status/retention locks rather than holding the source
+  `WriteLock` for the remote transfer. Replacing an unversioned or null object
+  during transfer fails verification instead of marking the wrong bytes
+  completed. Replication retries are idempotent and cancellation is explicit.
+
+See [S3 API compatibility](/topics/s3-api-compatibility/),
+[Object Lock and retention](/topics/retention/), and
+[CLI and SDK](/topics/cli-sdk/) for the matching client behavior. SSE-KMS,
+external KMS, and SSE-C background replication remain excluded.
 
 ## Explore Further
 - [OpenStor Bucket Replication Design](/topics/design-replication/)

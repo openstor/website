@@ -81,8 +81,60 @@ OpenStor does not publish the `io.openstor` Java SDK shown in inherited examples
 For Java applications, use a separately maintained S3 client and verify its
 operations against your OpenStor deployment.
 
+## Multipart uploads and version IDs
+
+When a bucket is versioning-enabled or versioning-suspended, multipart
+initiation freezes the selected version ID, null-version state, and immutable
+initiation time. OpenStor returns that same VersionId on:
+
+- `CreateMultipartUpload` response headers;
+- `UploadPart` and `UploadPartCopy` response headers;
+- `ListParts` response headers;
+- `AbortMultipartUpload` response headers (captured before metadata removal);
+- each `ListMultipartUploads` upload entry in the response body.
+
+Current-version ordering uses initiation time, not completion time: a
+later-initiated upload becomes current even if an earlier-initiated upload
+completes last. In a versioning-suspended bucket, an older null upload that
+completes after a newer null upload is rejected with
+`ConditionalRequestConflict` (`409`) and leaves the newer object and metadata
+unchanged. Existing OpenStor SDK string-returning initiation/abort APIs remain
+compatible; additive result APIs expose the VersionId and initiation time.
+
+Completed uploads persist an upload identity so `GetPart` can resolve the exact
+version created by an upload, including historical versions. See
+[S3 API compatibility](/topics/s3-api-compatibility/) for `GetPart` limits and
+multipart VersionId guidance.
+
+## Versioned deletes, conditional deletes, and delete markers
+
+An ordinary `DeleteObject` without a version ID on a versioning-enabled bucket
+creates a delete marker as the current version. A version-specific DELETE
+permanently removes that version instead. Conditional current-object deletion
+and bulk `DeleteObjects` follow these version rules:
+
+- Conditional `DeleteObject`/`DeleteObjects` `<ETag>` evaluation always targets
+  the **current live version**. An `ETag` plus `VersionId` combination is
+  rejected before mutation with a whole-request `400`; it does not evaluate a
+  historical validator or purge a historical version.
+- On conditional delete paths, a stale ETag or a **current delete marker**
+  (`DeleteMarker`) produces `412 PreconditionFailed`; an authorized absent
+  current object produces `404 NoSuchKey`. Conditional writes retain their separate contract,
+  where a current delete marker behaves as absent (`404`) for `If-Match`.
+- Conditional deletion on a versioned bucket follows ordinary current-key
+  deletion and creates a delete marker; it does not purge historical versions,
+  bypass retention/legal hold/event hold, or convert into a replication/import
+  delete.
+- Results for batch deletion correlate to original request indices; exact
+  duplicate entries execute once and mirror the result, and conflicting
+  duplicate conditions reject the whole request before mutation.
+
+For event-hold and fixed retention behavior on version histories, see
+[Object Lock and retention](/topics/retention/).
+
 ## Explore Further
 - [OpenStor Go SDK](https://github.com/openstor/openstor-sdk)
+- [S3 API compatibility](/topics/s3-api-compatibility/)
 - [Object retention](/topics/retention/)
 - [OpenStor Administration](https://github.com/openstor/openstor-cli/blob/main/docs/administration.md)
 - [OpenStor documentation](/topics/)

@@ -54,6 +54,35 @@ aws s3api put-object --bucket testbucket --key legalhold --object-lock-legal-hol
 - 如果不需要系统时间来设置保留日期，则可以将*OPENSTOR_NTP_SERVER*环境变量设置为远程NTP server endpoint。
 - **对象锁定功能仅在纠删码和分布式纠删码模式下可用**。
 
+## Event hold（动态事件保留）
+
+Event hold 在固定 `GOVERNANCE`/`COMPLIANCE` 保留与 legal hold 之外提供动态事件保留。
+桶 `<DefaultRetention>` 支持仅 event hold 默认值（`Mode` 加
+`<DefaultEventHold>`）、固定默认值或二者组合；对象 `<Retention>` 支持
+`EventHold` 与 `EventHoldDuration`。请求头为
+`x-amz-object-lock-event-hold: ON|OFF`、
+`x-amz-object-lock-event-hold-duration-days` 与
+`x-amz-object-lock-event-hold-duration-years`。任何 Object Lock 请求头都会抑制整个
+桶默认值继承。
+
+- `ON` 要求保留模式与恰好一个正时长：1–36,500 天或 1–100 年；显式日期不得早于
+  计算下限。`OFF` 不接受新时长，用于释放活跃 ON 保留或设置显式固定日期。
+- 权威状态以 JSON 持久化到 `X-OpenStor-Internal-s3-event-hold-v1`，包含模式、
+  ON/OFF 状态、时长、可选显式最小日期、释放时间与高水位保留日期。ON 生效日期为
+  `max(显式最小日期, 之前高水位, now + 时长)`；OFF 最终日期为
+  `max(显式最小日期, 之前高水位, 释放时间 + 已存时长)`。缩短时长不会让高水位倒退，
+  读取无副作用。
+- 删除/覆盖路径（含批量删除与生命周期过期）强制执行 event hold；Governance 可经
+  授权绕过，Compliance 不可绕过；legal hold 独立生效。
+- 策略键 `s3:object-lock-event-hold`（`ON|OFF`）与
+  `s3:object-lock-event-hold-duration-days` 评估请求值；1 年按 365 天换算。
+- 复制通过认证复制字段传递 event hold，目标必须启用 Object Lock；源端释放通过专用
+  保留更新复制，目标按目标时间、已存时长与已有下限重新计算最终日期，而非复制过期
+  源时间戳。SSE-C 后台复制仍不支持。详见
+  [S3 API 兼容性](/topics/zh-cn-s3-api-compatibility/)、
+  [存储桶复制](/topics/zh-cn-bucket-replication/)与
+  [CLI 与 SDK](/topics/zh-cn-cli-sdk/)。
+
 ## 进一步探索
 
 - [使用`openstor-cli`](https://github.com/openstor/openstor-cli#readme)

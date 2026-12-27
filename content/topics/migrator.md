@@ -24,6 +24,70 @@ Out of scope and rejected: live or online migration, rolling mixed-version opera
 
 Supported source features include unversioned, versioning-enabled, and versioning-suspended buckets; null, multiple, and delete-marker versions; inline and external erasure objects; completed multipart objects; user metadata, tags, object lock/retention/legal-hold metadata; supported compression layouts; SSE-C and local SSE-S3; bucket metadata (versioning, object lock, policy, lifecycle without transitions, tagging, quota, AES256 encryption, Webhook notifications); native IAM users, groups, policies, mappings, and service accounts; and the supported server configuration subsystems. See the [migrator specification](https://github.com/openstor/migrator/blob/main/docs/specs/2026-12-25-openstor-migrator-spec.md) for the exact list and every rejection rule.
 
+## Modern S3 metadata conversion behavior
+
+The migrator validates modern object-state metadata with the public Apache-2.0
+OpenStor target codecs (`pkg/s3/checksum` and `pkg/bucket/object/lock`) and
+preserves it byte-for-byte only when the entire state is valid and internally
+consistent. `migration.TargetFormatVersion` remains `1`; no OSXL format change
+or new storage format is introduced.
+
+### Accepted versioned source state keys
+
+These exact MinIO-namespaced keys (case-insensitive key match; canonical target
+spelling below) map to the OpenStor internal keys only when their values pass
+the stated validation:
+
+| Source MinIO key | Target OpenStor key | Validation required before preservation |
+| --- | --- | --- |
+| `x-minio-internal-s3-checksum-v1` | `X-OpenStor-Internal-S3-Checksum-V1` | Strict V1 checksum metadata; supported algorithm/type matrix; valid base64 digest; composite digest has positive part count and CRC64NVME never uses `COMPOSITE` |
+| `x-minio-internal-s3-part-checksums-v1` | `X-OpenStor-Internal-S3-Part-Checksums-V1` | Strict V1 part state; non-empty consecutive parts starting at 1; valid sizes/digests; requires checksum metadata; sizes total logical object size; finalized digest/algorithm/type match checksum metadata |
+| `x-minio-internal-s3-upload-identity-v1` | `X-OpenStor-Internal-S3-Upload-Identity-V1` | Strict V1 upload identity; `completed` is true; bucket/object match the converted object; version/null state matches the converted object version |
+| `x-minio-internal-s3-logical-parts-v1` | `X-OpenStor-Internal-S3-Logical-Parts-V1` | Canonical base64 SHA-256 marker equal to the logical-part marker of the exact raw part-state value; requires part state; multi-part state requires matching completed upload identity |
+| `x-minio-internal-s3-event-hold-v1` | `X-OpenStor-Internal-s3-event-hold-v1` | Strict event-hold state JSON; valid `GOVERNANCE`/`COMPLIANCE` mode, `ON`/`OFF` state, and bounded single-unit duration; `ON` requires duration; `OFF` requires nonzero high-water and release times |
+
+Delete markers cannot carry any of these state keys. The migrator rejects
+partial, conflicting, unknown-field, wrong-version, mismatched-identity, bad
+marker-hash, or invalid algorithm/type/digest forms before any write; it never
+drops a field to make conversion succeed.
+
+### Explicitly rejected source metadata
+
+- **MinIO internal `crc` is never an S3 logical checksum.** The key
+  `x-minio-internal-crc` is opaque/bitrot-related metadata. The migrator rejects
+  it explicitly and never maps it to `X-OpenStor-Internal-S3-Checksum-V1` or any
+  other logical-checksum key, and does not silently drop it. A source object
+  containing it blocks conversion with exit code `2`.
+- **Active multipart state remains blocked.** `.minio.sys/multipart` state is
+  rejected, and `x-minio-multipart-checksum` /
+  `x-minio-multipart-checksum-type` in user metadata are rejected as active
+  multipart checksum markers.
+- **Unknown or reserved keys fail closed.** Unknown `x-minio-internal-*` keys,
+  transition/tier/free-version state, source keys already using
+  `X-OpenStor-Internal-` / `x-openstor-internal-`, SSE-KMS metadata, and
+  invalid event-hold forms are rejected before the first write.
+- **Target contract pin:** the migrator module pins
+  `github.com/openstor/openstor v0.0.0-20261227040235-d435b92230d6` for the
+  public `pkg/osxl`, `pkg/migration`, `pkg/s3/checksum`, and
+  `pkg/bucket/object/lock` validation packages. No OpenStor `internal/` package
+  is imported and no AGPL code is moved into Apache-2.0 repositories.
+
+### Verification boundary and not-verified real-source scenarios
+
+The pinned real MinIO source does not emit the exact versioned `s3-*-v1` source
+keys above. Accepted mappings are therefore verified with synthetic conversion
+fixtures and target public-codec round trips, plus unit/race tests; the
+historical four-node real-source E2E passed on the earlier OpenStor
+`5de4f9c738e9aeebd5cf670776e6bcaf2d8a855c` target before these modern state
+mappings existed. **Not verified:** real-source MinIO E2E with a modern source
+object carrying `x-minio-internal-crc` (expected rejection) or the exact
+versioned checksum/upload-identity/logical-parts/event-hold keys, and real
+OpenStor `d435b92230d6` target readback after migrating those states. Those
+real-source scenarios are not verified and require a new E2E run; unit and
+round-trip evidence must not be reported as real-source verification. See the
+[migrator status](https://github.com/openstor/migrator/blob/main/docs/status.md)
+for the current evidence record.
+
 ## Safety invariants
 
 1. **Fail closed.** Unknown formats, versions, fields, metadata keys, encryption or compression schemes, topology states, and authorization semantics are rejected before the first write.

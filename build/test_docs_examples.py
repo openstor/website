@@ -87,5 +87,89 @@ class DockerDocumentationTests(unittest.TestCase):
         self.assertEqual(ports, ["127.0.0.1:9000:9000"])
 
 
+class ModernDocumentationContractTests(unittest.TestCase):
+    """Pin the modern S3 compatibility, limits, event-hold, and migration contract."""
+
+    def read(self, name):
+        return (ROOT / "content/topics" / name).read_text(encoding="utf-8")
+
+    def assertContainsAll(self, text, needles, label):
+        for needle in needles:
+            with self.subTest(label=label, needle=needle):
+                self.assertIn(needle, text)
+
+    def test_limits_and_console_boundaries(self):
+        text = self.read("limits.md")
+        self.assertContainsAll(text, [
+            "50 TB", "50,000,000,000,000", "45.474735 TiB",
+            "5 TiB", "5 GiB", "10,000 parts", "53,687,091,200,000",
+            "1 GiB", "configured", "rename", "5 GiB",
+            "412", "delete marker", "CRC64NVME", "diagnostic",
+        ], "limits.md")
+        self.assertIn("/topics/s3-api-compatibility/", text)
+
+    def test_compatibility_page_contract(self):
+        text = self.read("s3-api-compatibility.md")
+        self.assertContainsAll(text, [
+            "CRC32", "CRC32C", "CRC64NVME", "SHA1", "SHA256", "SHA512",
+            "MD5", "XXHASH3", "XXHASH64", "XXHASH128",
+            "COMPOSITE", "FULL_OBJECT", "CRC64NVME",
+            "50,000,000,000,000", "5 TiB", "5 GiB", "10,000",
+            "STREAMING-UNSIGNED-PAYLOAD-TRAILER",
+            "STREAMING-AWS4-HMAC-SHA256-PAYLOAD-TRAILER",
+            "If-None-Match", "If-Match", "CompleteMultipartUpload",
+            "DeleteObject", "DeleteObjects", "412",
+            "GetObjectAttributes", "GetPart", "ListDirectoryBuckets",
+            "X-OpenStor-Internal-s3-event-hold-v1",
+            "S3 Express", "KMS", "annotations",
+            "diagnostic only", "not required",
+        ], "s3-api-compatibility.md")
+
+    def test_event_hold_and_retention_contract(self):
+        text = self.read("retention.md")
+        self.assertContainsAll(text, [
+            "EventHold", "x-amz-object-lock-event-hold",
+            "x-amz-object-lock-event-hold-duration-days",
+            "x-amz-object-lock-event-hold-duration-years",
+            "s3:object-lock-event-hold",
+            "s3:object-lock-event-hold-duration-days",
+            "36,500", "100 years", "365 days",
+            "X-OpenStor-Internal-s3-event-hold-v1",
+            "OFF", "high-water", "replication",
+        ], "retention.md")
+
+    def test_versioning_and_conditional_delete_contract(self):
+        versioning = self.read("versioning.md")
+        self.assertContainsAll(versioning, [
+            "CreateMultipartUpload", "UploadPart", "UploadPartCopy",
+            "ListParts", "AbortMultipartUpload", "ListMultipartUploads",
+            "ConditionalRequestConflict", "409",
+            "DeleteMarker", "412",
+        ], "versioning.md")
+        limits = self.read("limits.md")
+        self.assertContainsAll(limits, [
+            "current delete marker", "412", "ETag` plus `VersionId",
+        ], "limits.md")
+
+    def test_migrator_modern_metadata_contract(self):
+        text = self.read("migrator.md")
+        self.assertContainsAll(text, [
+            "x-minio-internal-crc", "x-minio-internal-s3-checksum-v1",
+            "x-minio-internal-s3-part-checksums-v1",
+            "x-minio-internal-s3-upload-identity-v1",
+            "x-minio-internal-s3-logical-parts-v1",
+            "x-minio-internal-s3-event-hold-v1",
+            "X-OpenStor-Internal-S3-Logical-Parts-V1",
+            "X-OpenStor-Internal-s3-event-hold-v1",
+            "TargetFormatVersion", "not verified",
+        ], "migrator.md")
+
+    def test_bilingual_navigation_pair(self):
+        nav = (ROOT / "_data/nav.yml").read_text(encoding="utf-8")
+        self.assertIn("en: s3-api-compatibility", nav)
+        self.assertIn("zh: zh-cn-s3-api-compatibility", nav)
+        self.assertTrue((ROOT / "content/topics/zh-cn-s3-api-compatibility.md").is_file())
+
+
 if __name__ == "__main__":
     unittest.main()

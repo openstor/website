@@ -28,6 +28,20 @@ go get github.com/openstor/openstor-sdk/v8
 
 详见 [SDK README](https://github.com/openstor/openstor-sdk/blob/main/README.md) 与 [API 参考](https://github.com/openstor/openstor-sdk/blob/main/docs/API.md)。
 
+### 现代 S3 客户端行为
+
+OpenStor CLI/Console 与 SDK v8 支持 [S3 API 兼容性](/topics/zh-cn-s3-api-compatibility/)
+描述的现代协议契约：默认 CRC64NVME/FULL_OBJECT、十种校验和算法、流式 trailer 完整性、
+50 TB 逻辑上限 / 5 TiB 单次 PUT / 5 GiB 分片 / 10,000 分片、分片 VersionId、
+`GetPart`、`GetObjectAttributes`、条件复制/完成、批量删除逐项 ETag 与 event hold。
+普通 CLI 客户端保持 `TrailingHeaders` 关闭；显式校验和选项需要单独构造启用校验和
+的客户端，且关闭校验和仅用于诊断而非必需配置。CLI `cp`、`mirror`、`retention set`
+支持 `--event-hold` 与 `--event-hold-duration`，`retention info`/`stat` 显示有效状态；
+Console 返回类型化的用户可读错误，且不提供 Object Lock/复制/ILM 管理页面。Console
+限制独立：浏览器上传默认 1 GiB、可配置至 5 GiB（16 MiB 有界分片），存储客户端上限
+5 GiB，重命名/复制硬上限 5 GiB。32 位 SDK 在 `GetObjectAttributes` 溢出平台 `int`
+时返回明确错误；服务端发布仅面向 64 位平台。
+
 ## 其他客户端
 
 - 使用路径风格（path-style）或虚拟主机风格（virtual-host-style）端点的 AWS CLI 与各类 SDK。

@@ -28,6 +28,45 @@ go get github.com/openstor/openstor-sdk/v8
 
 See the [SDK README](https://github.com/openstor/openstor-sdk/blob/main/README.md) and [API reference](https://github.com/openstor/openstor-sdk/blob/main/docs/API.md).
 
+### Modern S3 client behavior
+
+Current OpenStor CLI/Console and OpenStor SDK v8 support the modern S3 contract
+described in [S3 API compatibility](/topics/s3-api-compatibility/):
+
+- **Checksums and streaming integrity:** the server verifies header and trailer
+  checksums over decoded bytes, adopts default CRC64NVME/FULL_OBJECT for new
+  uploads, and supports the ten-algorithm matrix. Ordinary CLI clients keep
+  `TrailingHeaders` disabled; explicit checksum options require a separately
+  constructed checksum-enabled SDK client and fail before dispatch on an
+  ordinary client. Disabling checksums is diagnostic only and never required
+  server configuration.
+- **Limits:** CLI clients use the exact decimal 50 TB logical object ceiling
+  (`50_000_000_000_000`), 5 TiB single-PUT limit, 5 GiB part limit, 10,000 parts,
+  and 5 MiB minimum part size through SDK `UploadLimits`. The SDK keeps a 5 TiB
+  unknown-size memory-estimation default. Console limits remain independent:
+  the browser upload defaults to **1 GiB**, is configurable up to **5 GiB**, uses
+  bounded 16 MiB parts; the storage client upload ceiling is **5 GiB** and the
+  rename/copy ceiling is **5 GiB**. Use a multipart S3 client for larger data.
+- **New operations:** the SDK exposes `GetPart`, `GetObjectAttributes`,
+  `ListDirectoryBuckets`/ListBuckets pagination, multipart VersionId (including
+  additive initiation/abort result APIs), conditional copy/completion, bulk
+  delete per-item ETag options, and Object Lock event-hold request/response
+  models. Completed `GetPart` requires upload identity state; pre-change uploads
+  without it are rejected rather than guessed, and SSE-C `GetPart` is rejected.
+- **Event hold and retention:** CLI `cp`, `mirror`, and `retention set` accept
+  `--event-hold` and `--event-hold-duration` (days or years with server-matching
+  validation); `retention info`/`stat` display effective event-hold state and
+  bucket defaults. Console maps Object Lock/event-hold, conditional-delete, and
+  checksum failures to safe typed user-readable errors and does not expose raw
+  upstream details. Console has no dedicated Object Lock, replication, or ILM
+  management page; use the CLI or S3 APIs.
+- **32-bit clients:** server releases target 64-bit platforms. SDK
+  `GetObjectAttributes` detects values exceeding platform `int` and returns an
+  explicit error instead of overflowing on 32-bit builds.
+
+See [server limits](/topics/limits/), [Object Lock and retention](/topics/retention/),
+[bucket replication](/topics/replication/), and [versioning](/topics/versioning/).
+
 ## Other clients
 
 - AWS CLI and SDKs using path-style or virtual-host-style endpoints.

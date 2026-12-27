@@ -80,6 +80,23 @@ Go 包名为 `openstor`，导入路径为 `github.com/openstor/openstor-sdk/v8`�
 历史示例中的 `io.openstor` Java SDK 并非本项目提供的 SDK。Java 应用应选择
 独立维护的 S3 客户端，并验证所需操作与当前 OpenStor 部署的兼容性。
 
+## 分片上传与条件删除的版本行为
+
+启用或暂停版本控制时，分片初始化冻结所选版本 ID、null 状态与不可变初始化时间。
+`CreateMultipartUpload`、`UploadPart`、`UploadPartCopy`、`ListParts`、
+`AbortMultipartUpload` 与 `ListMultipartUploads` 返回同一 VersionId；当前版本按
+初始化时间排序。暂停版本桶中较旧 null 上传若晚于较新 null 上传完成，返回
+`ConditionalRequestConflict`（`409`）且不改写较新对象。已完成上传持久化上传身份供
+`GetPart` 解析精确版本。
+
+条件删除始终针对当前存活版本：`ETag` 与 `VersionId` 组合在变更前整请求 `400`
+拒绝；条件删除路径上 ETag 不匹配或当前删除标记（`DeleteMarker`）返回
+`412 PreconditionFailed`，有权限的缺失当前对象返回 `404 NoSuchKey`；条件写入仍将
+删除标记视作缺失（`404`）。版本化桶上的条件删除创建删除标记，不清除历史版本或绕过
+保留。详见 [S3 API 兼容性](/topics/zh-cn-s3-api-compatibility/) 与
+[对象锁定指南](/topics/zh-cn-bucket-retention/)。
+
+
 ## 进一步探索
 - [OpenStor Go SDK](https://github.com/openstor/openstor-sdk)
 - [对象锁定指南](/topics/zh-cn-bucket-retention/)

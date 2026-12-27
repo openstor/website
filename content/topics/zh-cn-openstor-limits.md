@@ -30,26 +30,45 @@ STANDARD 默认校验数为：4–5 盘 `EC:2`，6–7 盘 `EC:3`，8–16 盘 `
 
 | 条目 | 服务端限制 |
 | --- | --- |
-| 对象大小与单次 PUT 大小 | 5 TiB |
+| 分片逻辑对象上限 | **50 TB** = `50,000,000,000,000` 字节（45.474735 TiB） |
+| 单次 `PutObject` / POST 请求上限 | **5 TiB** |
+| 直接 `CopyObject` 源对象上限 | **5 TiB** 逻辑明文大小 |
 | 最小对象大小 | 0 B |
-| 每次分片上传的分片数 | 10,000 |
-| 分片大小 | 5 MiB–5 GiB；最后一片可以更小，包括 0 B |
+| 分片大小 | 5 MiB–**5 GiB**；最后一片可以更小，包括 0 B |
+| `UploadPartCopy` | 受 **5 GiB** 分片上限约束 |
+| 每次分片上传的分片数 | 最多 **10,000** 片 |
+| 10,000 × 5 GiB 理论分片布局 | `53,687,091,200,000` 字节 = 53.6870912 TB = 48.828125 TiB |
 | 对象／版本列表每页条目数 | 4,500 |
 | 分片列表每页条目数 | 10,000 |
 | 未完成分片上传列表默认每页条目数 | 10,000 |
+
+50 TB 逻辑上限独立于保留的 5 TiB 单次 PUT 与直接 CopyObject 上限。分片完成与
+配额统计使用逻辑明文大小，而非压缩/加密后的物理大小；50 TB 对象必须分片上传。
+服务端发布仅面向 64 位平台；32 位 SDK 客户端在 `GetObjectAttributes` 数值溢出
+平台 `int` 时返回明确错误。
 
 TiB、GiB、MiB 是二进制单位。客户端可以请求更小的页面；请始终处理截断标记或
 续传令牌，不能假定一次返回全部结果。未完成上传列表的数值是在未指定 `max-uploads`
 时的默认值，显式分页与后端行为可能不同。这些是实现数值，不是经过实测的容量或吞吐
 保证。桶与对象总数仍受空间、元数据负载与运维资源约束。
 
-源码依据：对象与分片大小常量、[响应限制](https://github.com/openstor/openstor/blob/main/internal/s3api/api-response.go)、
+源码依据：[对象/分片大小常量](https://github.com/openstor/openstor/blob/d435b92230d65a65942202e1be2671ec27e9dd9b/internal/storage/types/constants.go)、
+[响应限制](https://github.com/openstor/openstor/blob/main/internal/s3api/api-response.go)、
 [metacache 块大小](https://github.com/openstor/openstor/blob/main/internal/metacache/metacache.go)与[请求参数解析](https://github.com/openstor/openstor/blob/main/internal/s3api/api-resources.go)。
 
+新上传未显式选择校验和时默认使用 CRC64NVME / FULL_OBJECT，并支持签名/无签名
+trailer 流式完整性；十种算法矩阵、流式行为、分片 VersionId、GetPart 与条件操作见
+[S3 API 兼容性](/topics/zh-cn-s3-api-compatibility/)。关闭客户端校验和仅用于
+**诊断**，绝不是必需配置。
+
+### Console 限制独立
+
 浏览器上传由独立的 [OpenStor Console](https://github.com/openstor/openstor-cli/blob/main/docs/zh_CN/console.md)处理，
-它有自己的上传限制和分片传输实现。限制还取决于所选 OpenStor CLI 版本、浏览器、代理及后端配置，
-不能把服务端 S3 上限写成已验证的浏览器 5 TiB 上传能力。
-超过 Console 配置限制的文件请使用支持分片上传的 S3 客户端。
+它有自己的上传限制和分片传输实现。浏览器上传默认 **1 GiB**，可配置至 **5 GiB**，
+使用有界 16 MiB 分片；存储客户端上传上限为 **5 GiB**，**重命名**/复制路径硬上限
+为 **5 GiB**。这些限制还取决于所选 OpenStor CLI 版本、浏览器、代理及后端配置；
+服务端 50 TB/5 TiB S3 上限不是浏览器上传保证。超过 Console 配置限制的文件请使用
+支持分片上传的 S3 客户端。
 
 ## 条件写入
 
@@ -143,8 +162,11 @@ RDMA 原生接口无法透传条件，携带 `If-Match` 或 `If-None-Match` 的�
 强 `If-Match` ETag（带引号或不带引号），且条件必须包含在 SigV4 或 SigV4 预签名中。
 调用者必须同时拥有针对当前对象已存储标签的 `s3:GetObject` 与 `s3:DeleteObject`
 权限。后端在同一对象命名空间写锁内重新鉴权、比较 ETag 并完成删除。
-ETag 不匹配返回 `412`；有权限的调用者访问不存在的当前对象或当前删除标记时返回
-`404`。两种失败都不会删除对象。无条件 DELETE 对缺失对象仍按原行为返回 `204`。
+ETag 不匹配或**当前删除标记**返回 `412 PreconditionFailed`；有权限的调用者访问
+不存在的当前对象返回 `404 NoSuchKey`。两者都不会删除对象。无条件 DELETE 对缺失
+对象仍返回 `204`；条件写入保持独立的缺失/删除标记 `404` 契约。条件 `DeleteObjects`
+支持逐项 XML `<ETag>`/`*`；`ETag` 加 `VersionId` 在变更前以整请求 `400` 拒绝，
+重复/冲突条件被拒绝，结果按原始请求索引关联。
 
 支持文件系统和本地单池纠删码。不支持任何缓存、分布式或多池纠删码、网关、联邦部署、
 配置复制规则的桶、显式 `versionId`（包括 `null`）、复制/导入请求头、强制删除或绕过保留策略的请求头、通配符
@@ -163,6 +185,13 @@ ETag 不匹配返回 `412`；有权限的调用者访问不存在的当前对象
 
 ## 部分支持或未实现的 S3 功能
 
+- **被排除的加密与现代接口：**SSE-KMS、DSSE-KMS、外部 KMS、
+  `UpdateObjectEncryption`、KMS 加密上下文、S3 Express One Zone 目录桶、
+  `CreateSession`、真实目录桶列表/会话凭据、注解、S3 Metadata/Tables/Vectors、
+  access points、Object Lambda、`WriteGetObjectResponse`、`?rename`、Inventory、
+  Storage Lens、ABAC、public-access-block/ownership controls、桶默认存储类 API
+  与 S3 Select 均被排除或未实现；确切拒绝形式见
+  [S3 API 兼容性](/topics/zh-cn-s3-api-compatibility/)。
 - **Bucket/Object ACL：**兼容处理器接受 private 访问，返回占位的 owner
   `FULL_CONTROL` ACL，没有实现 AWS ACL 授权模型。权限管理请使用
   [IAM 与桶策略](/topics/zh-cn-multi-user/)。见 [ACL 处理器](https://github.com/openstor/openstor/blob/main/internal/s3api/acl-handlers.go)。

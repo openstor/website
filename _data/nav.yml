@@ -189,6 +189,8 @@ sections:
         zh: zh-cn-throttle
       - en: limits
         zh: zh-cn-openstor-limits
+      - en: s3-api-compatibility
+        zh: zh-cn-s3-api-compatibility
 
   - id: contribute
     title_en: Contribute

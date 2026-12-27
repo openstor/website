@@ -36,13 +36,25 @@ Source: [set sizes and layout](https://github.com/openstor/openstor/blob/main/in
 
 | Item | Server limit |
 | --- | --- |
-| Object size and single PUT size | 5 TiB |
+| Multipart logical object ceiling | **50 TB** = `50,000,000,000,000` bytes (45.474735 TiB) |
+| Single `PutObject` / POST request ceiling | **5 TiB** |
+| Direct `CopyObject` source ceiling | **5 TiB** logical plaintext size |
 | Minimum object size | 0 B |
-| Parts per multipart upload | 10,000 |
-| Multipart part size | 5 MiB–5 GiB; the last part may be smaller, including 0 B |
+| Multipart part size | 5 MiB–**5 GiB**; the last part may be smaller, including 0 B |
+| `UploadPartCopy` | Bounded by the **5 GiB** part limit |
+| Parts per multipart upload | **10,000 parts** maximum |
+| Theoretical 10,000 × 5 GiB part layout | `53,687,091,200,000` bytes = 53.6870912 TB = 48.828125 TiB |
 | Entries per object/version listing response | 4,500 |
 | Parts per list-parts response | 10,000 |
 | Default page size for list-multipart-uploads | 10,000 |
+
+The 50 TB logical ceiling is separate from the preserved 5 TiB single-PUT and
+direct-CopyObject limits. Multipart completion and quota accounting use logical
+plaintext sizes, not compressed or encrypted physical sizes. A 50 TB object
+requires multipart upload; it is not uploadable in one HTTP request. The
+10,000 × 5 GiB part layout capacity is larger than the logical object ceiling.
+Server release targets are 64-bit only; 32-bit SDK clients report an error when
+`GetObjectAttributes` sizes overflow platform `int`.
 
 TiB, GiB and MiB are binary units. Clients may request smaller pages; always
 follow truncation markers or continuation tokens instead of assuming one page
@@ -52,15 +64,28 @@ implementation values, not measured capacity
 or throughput guarantees. Bucket and object counts remain constrained by storage,
 metadata workload and operational resources.
 
-Source: object and part size constants,
+Source: [object/part size constants](https://github.com/openstor/openstor/blob/d435b92230d65a65942202e1be2671ec27e9dd9b/internal/storage/types/constants.go),
 [response limits](https://github.com/openstor/openstor/blob/main/internal/s3api/api-response.go), [metacache block size](https://github.com/openstor/openstor/blob/main/internal/metacache/metacache.go)
 and [request argument parsing](https://github.com/openstor/openstor/blob/main/internal/s3api/api-resources.go).
 
+New uploads without an explicit additional checksum default to CRC64NVME /
+FULL_OBJECT and use streaming integrity for signed and unsigned trailers; see
+[S3 API compatibility](/topics/s3-api-compatibility/) for the ten-algorithm
+matrix, streaming behavior, multipart VersionId, GetPart, and conditional
+operations. Disabling client checksums is **diagnostic only** and is never
+required configuration.
+
+### Console limits are separate
+
 Browser uploads are handled by the standalone [OpenStor Console](https://github.com/openstor/openstor-cli/blob/main/docs/console.md#upload-semantics),
-which has its own upload limits and multipart transfer implementation. Its limits
-also depend on the selected OpenStor CLI version, browser, proxy and backend configuration;
-the server's S3 ceiling is not a verified 5 TiB browser-upload guarantee.
-Use a multipart-capable S3 client for transfers beyond the Console's configured limit.
+which has independent limits and multipart transfer implementation. The
+Console browser upload defaults to **1 GiB**, is configurable up to **5 GiB**,
+and uses bounded 16 MiB parts. Its storage-client upload path has a **5 GiB**
+ceiling and its **rename**/copy path has a **5 GiB** hard ceiling. These limits
+also depend on the selected OpenStor CLI version, browser, proxy and backend
+configuration; the server's 50 TB/5 TiB S3 ceilings are not browser-upload
+guarantees. Use a multipart-capable S3 client for transfers beyond the
+Console's configured limit.
 
 ## Conditional object writes
 
@@ -178,9 +203,14 @@ contract: one strong `If-Match` ETag (quoted or bare), signed by SigV4 or a SigV
 presigned request. Both `s3:GetObject` and `s3:DeleteObject` must authorize the
 current object's stored tags. The backend repeats authorization and the ETag
 comparison while holding the same namespace write lock through final deletion.
-A stale validator returns `412`; an authorized missing current object or current
-delete marker returns `404`. Neither outcome deletes an object. An ordinary
-DELETE without a condition retains its existing missing-object `204` behavior.
+A stale validator or a **current delete marker** returns `412
+PreconditionFailed`; an authorized absent current object returns `404
+NoSuchKey`. Neither outcome deletes an object. An ordinary DELETE without a
+condition retains its existing missing-object `204` behavior, and conditional
+writes keep their separate missing/delete-marker `404` contract. Conditional
+`DeleteObjects` supports per-item XML `<ETag>`/`*`; `ETag` plus `VersionId` is
+rejected before mutation with a whole-request `400`, duplicate/conflicting
+conditions are rejected, and results correlate by original request index.
 
 This contract supports filesystem storage and local single-pool erasure storage.
 It rejects any cache, distributed or multi-pool erasure, gateways, federation,
@@ -190,7 +220,7 @@ replication/import headers, force deletion or retention-bypass headers, wildcard
 current-object ETag restrictions described above also apply: directories,
 placeholder/absent metadata and compressed current objects cannot be conditionally
 deleted. The deletion capability does not change the existing conditional-write
-capabilities or add conditions to bulk deletion, tags, metadata or multipart abort.
+capabilities or add conditions to tags, metadata or multipart abort.
 
 For a versioned bucket, conditional deletion follows ordinary current-key deletion
 and creates a delete marker; it does not permanently delete the selected historical
@@ -206,6 +236,15 @@ before retrying. See the [conditional deletion implementation](https://github.co
 
 ## Partial or unavailable S3 features
 
+- **Excluded encryption and modern surfaces:** SSE-KMS, DSSE-KMS, external KMS,
+  `UpdateObjectEncryption`, KMS encryption contexts, S3 Express One Zone
+  directory buckets, `CreateSession`, real directory-bucket listing/session
+  credentials, annotations, S3 Metadata/Tables/Vectors, access points, Object
+  Lambda, `WriteGetObjectResponse`, `?rename`, Inventory, Storage Lens, ABAC,
+  public-access-block/ownership controls, bucket default storage-class APIs,
+  and S3 Select are excluded or unsupported. See
+  [S3 API compatibility](/topics/s3-api-compatibility/) for exact rejected
+  forms; unsupported operations fail explicitly rather than falling through.
 - **Bucket/Object ACLs:** compatibility handlers accept private access and return
   a dummy owner `FULL_CONTROL` ACL. They do not implement AWS ACL grants; use
   [IAM and bucket policies](/topics/multi-user/) for authorization. See

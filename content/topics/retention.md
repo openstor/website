@@ -1,63 +1,155 @@
 +++
-title = "Object Lock and Immutablity Guide"
-description = "OpenStor server allows WORM for specific objects or by configuring a bucket with default object lock configuration that applies default retention mode and retention duration to..."
+title = "Object Lock and Immutability Guide"
+description = "Configure OpenStor Object Lock: fixed GOVERNANCE/COMPLIANCE retention, legal hold, dynamic event-hold retention, bucket defaults, deletion enforcement, IAM conditions, and replication behavior."
 +++
 
-OpenStor server allows WORM for specific objects or by configuring a bucket with default object lock configuration that applies default retention mode and retention duration to all objects. This makes objects in the bucket immutable i.e. delete of the version are not allowed until an expiry specified in the bucket's object lock configuration or object retention.
+OpenStor Object Lock provides WORM (write once, read many) protection for object
+versions. A bucket can be created with Object Lock enabled (which also enables
+versioning), and each version can carry fixed retention, legal hold, and event
+hold. Object Lock enforcement applies to deletes and overwrites across ordinary,
+bulk, and lifecycle paths; storage support is limited to erasure-coded
+deployments.
 
-Object locking requires locking to be enabled on a bucket at the time of bucket creation, object locking also automatically enables versioning on the bucket. In addition, a default retention period and retention mode can be configured on a bucket to be applied to objects created in that bucket.
+## Fixed retention and legal hold
 
-Independent of retention, an object can also be under legal hold. This effectively disallows all deletes of an object under legal hold until the legal hold is removed by an API call.
+A bucket Object Lock configuration can set a default retention mode
+(`GOVERNANCE` or `COMPLIANCE`) and a default fixed retention duration, an event
+hold default, or both. The bucket must have Object Lock enabled at creation.
+Objects inherit bucket defaults when the request carries no Object Lock headers;
+**any Object Lock request header suppresses inheritance of the entire bucket
+default**.
 
-## Get Started
-
-### 1. Prerequisites
-
-- Install OpenStor - [OpenStor Quickstart Guide](https://github.com/openstor/openstor#quick-start)
-- Install `awscli` - [Installing AWS Command Line Interface](https://docs.aws.amazon.com/cli/latest/userguide/cli-chap-install.html)
-
-### 2. Set bucket WORM configuration
-
-WORM on a bucket is enabled by setting object lock configuration. This configuration is applied to existing and new objects in the bucket. Below is an example sets `Governance` mode and one day retention time from object creation time of all objects in `mybucket`.
-
-```sh
-$ awscli s3api put-object-lock-configuration --bucket mybucket --object-lock-configuration 'ObjectLockEnabled=\"Enabled\",Rule={DefaultRetention={Mode=\"GOVERNANCE\",Days=1}}'
-```
-
-### Set object lock
-
-PutObject API allows setting per object retention mode and retention duration using `x-amz-object-lock-mode` and `x-amz-object-lock-retain-until-date` headers. This takes precedence over any bucket object lock configuration w.r.t retention.
+Set a governance default retention of one day:
 
 ```sh
-aws s3api put-object --bucket testbucket --key lockme --object-lock-mode GOVERNANCE --object-lock-retain-until-date "2019-11-20"  --body /etc/issue
+openstor-cli retention set local/mybucket --default --mode governance --duration 1d
 ```
 
-See https://docs.aws.amazon.com/AmazonS3/latest/dev/object-lock-overview.html for AWS S3 spec on object locking and permissions required for object retention and governance bypass overrides.
-
-### Set legal hold on an object
-
-PutObject API allows setting legal hold using `x-amz-object-lock-legal-hold` header.
+Set fixed retention or legal hold on an object version:
 
 ```sh
-aws s3api put-object --bucket testbucket --key legalhold --object-lock-legal-hold-status ON --body /etc/issue
+openstor-cli retention set local/mybucket/object --mode governance --duration 30d
+openstor-cli retention set local/mybucket/object --legal-hold on
 ```
 
-See https://docs.aws.amazon.com/AmazonS3/latest/dev/object-lock-overview.html for AWS S3 spec on object locking and permissions required for specifying legal hold.
+S3 requests use `x-amz-object-lock-mode` with
+`x-amz-object-lock-retain-until-date`, and `x-amz-object-lock-legal-hold` for
+legal hold. Legal hold is independent of retention and blocks deletion until it
+is explicitly removed. `GOVERNANCE` retention may be shortened or bypassed only
+with `s3:BypassGovernanceRetention`; it may be extended or upgraded to
+`COMPLIANCE` with the required permissions. `COMPLIANCE` retention cannot be
+shortened, bypassed, or deleted until the retain-until date expires.
+`OPENSTOR_NTP_SERVER` can supply a remote time source when system time is not
+desired.
 
-## Concepts
-- If an object is under legal hold, it cannot be deleted unless the legal hold is explicitly removed for the respective version id. DeleteObjectVersion() would fail otherwise.
-- In `Compliance` mode, objects cannot be deleted by anyone until retention period is expired for the respective version id. If user has requisite governance bypass permissions, an object's retention date can be extended in `Compliance` mode.
-- Once object lock configuration is set to a bucket
-  - New objects inherit the retention settings of the bucket object lock configuration automatically
-  - Retention headers can be optionally set when uploading objects
-  - Explicitly calling PutObjectRetention API call on the object
-- *OPENSTOR_NTP_SERVER* environment variable can be set to remote NTP server endpoint if system time is not desired for setting retention dates.
-- **Object locking feature is only available in erasure coded and distributed erasure coded setups**.
+## Event hold (variable event-based retention)
 
-## Explore Further
+Event hold adds dynamic retention that can be extended as events occur. It is
+separate from, and layers on top of, fixed retention and legal hold.
 
-- [Use `openstor-cli` with OpenStor Server](https://github.com/openstor/openstor-cli#readme)
-- [Use `aws-cli` with OpenStor Server](/topics/)
-- [Use `s3cmd` with OpenStor Server](/topics/)
-- [Use OpenStor SDK with OpenStor Server](https://github.com/openstor/openstor-sdk#readme)
-- [OpenStor documentation](/topics/)
+### Configuration and headers
+
+Bucket `<DefaultRetention>` may contain `Mode` plus fixed `Days`/`Years`, or
+`Mode` plus `<DefaultEventHold><Days|Years>...</Days|Years></DefaultEventHold>`,
+or both. Object `<Retention>` gains `EventHold` and `EventHoldDuration`. Request
+headers are:
+
+- `x-amz-object-lock-event-hold: ON|OFF`
+- `x-amz-object-lock-event-hold-duration-days`
+- `x-amz-object-lock-event-hold-duration-years`
+
+Validation rules:
+
+- `ON` requires a retention mode (`GOVERNANCE` or `COMPLIANCE`) and exactly one
+  positive duration: 1–36,500 days or 1–100 years. Supplying both units, a zero
+  value, or a value above those bounds fails. With an explicit retain-until
+  date, the date must not precede the computed floor.
+- `OFF` accepts no new duration. It either releases an active ON hold or sets
+  an explicit fixed retain-until date with a mode. An `OFF` request without a
+  release target or fixed date fails.
+- Any Object Lock request header suppresses bucket-default inheritance; defaults
+  are never merged field by field. An event-only bucket default is valid without
+  fixed days/years.
+- Years convert to days for policy and floor calculations as 1 year = 365 days
+  (no leap-year count).
+
+Put an object under an event hold with a fixed governance floor:
+
+```sh
+openstor-cli cp ./event.dat local/mybucket/event.dat \
+  --retention-mode governance --retention-duration 30d \
+  --event-hold on --event-hold-duration 7d
+```
+
+Set or combine bucket defaults (fixed and/or event hold):
+
+```sh
+openstor-cli retention set local/mybucket --default \
+  --mode governance --duration 30d --event-hold-duration 7d
+openstor-cli retention info local/mybucket --default
+```
+
+Release an event hold (or set fixed retention plus event hold) on a version:
+
+```sh
+openstor-cli retention set local/mybucket/event.dat --event-hold off --version-id <version-id>
+openstor-cli retention info local/mybucket/event.dat --version-id <version-id>
+```
+
+### Dynamic state machine
+
+The authoritative state is persisted as versioned JSON metadata in
+`X-OpenStor-Internal-s3-event-hold-v1` (mode, ON/OFF state, duration, optional
+explicit minimum date, release time, and a high-water retain-until date). The
+internal key is never emitted directly by responses; GET/HEAD and retention
+reads compute effective output only after `s3:GetObjectRetention` authorization.
+
+- While `ON`, the effective retain-until date is
+  `max(explicit minimum, previous high-water, now + duration)`. Shortening the
+  duration cannot move the date backwards; extending it advances the high-water
+  date. Reads are side-effect-free.
+- An `ON -> ON` update is atomic under the per-version retention lock: it first
+  evaluates the old configuration to persist its effective high-water date, then
+  applies the new duration.
+- `ON -> OFF` computes the final fixed date as
+  `max(explicit minimum, previous high-water, release time + stored duration)`
+  and stores `OFF` with the release time. `OFF` never accepts a new duration.
+- `OFF -> ON` clears stale released high-water state, carries the prior
+  fixed/final date as the explicit minimum, and requires mode and duration.
+- Bucket default event hold is inherited only when no Object Lock headers are
+  supplied. Explicit headers or self-copy preservation use the authoritative
+  state instead of re-inheriting a different default.
+
+### Enforcement, policy, and replication
+
+All deletion and overwrite paths enforce active event hold and legal hold,
+including single/bulk delete, overwrite protection, multipart completion, and
+lifecycle expiry. Fixed `GOVERNANCE` rules allow authorized bypass; `COMPLIANCE`
+cannot be bypassed. Delete markers behave like fixed retention rules.
+
+IAM policy condition keys are `s3:object-lock-event-hold` (`ON` or `OFF`) and
+`s3:object-lock-event-hold-duration-days`. Values come from authoritative request
+headers/XML or, when defaults are inherited, the applied default values; years
+convert as 1 year = 365 days. `s3:PutObjectRetention` and
+`s3:BypassGovernanceRetention` still govern retention changes, and deletion paths
+still require their delete permissions.
+
+Replication carries event-hold state only through authenticated
+`X-OpenStor-Source-*` replication fields, requires Object Lock on the destination,
+and does not expose internal metadata as HTTP headers. A source release
+replicates through the dedicated authenticated retention update; the destination
+computes its own final date from destination time, stored duration, and existing
+floors rather than copying stale source timestamps. Metadata-only replication
+compares event-hold state explicitly. SSE-C background replication remains
+unsupported.
+
+## Related
+
+- [S3 API compatibility](/topics/s3-api-compatibility/)
+- [Bucket versioning](/topics/versioning/)
+- [Bucket replication](/topics/replication/)
+- [IAM and bucket policies](/topics/multi-user/)
+- [CLI and SDK](/topics/cli-sdk/)
+- [OpenStor CLI README](https://github.com/openstor/openstor-cli#readme)
+- Sources: [event-hold model](https://github.com/openstor/openstor/blob/d435b92230d65a65942202e1be2671ec27e9dd9b/pkg/bucket/object/lock/event_hold.go)
+  and [Object Lock metadata](https://github.com/openstor/openstor/blob/d435b92230d65a65942202e1be2671ec27e9dd9b/pkg/bucket/object/lock/lock.go).
