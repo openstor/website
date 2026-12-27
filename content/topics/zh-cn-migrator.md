@@ -105,6 +105,14 @@ go build -o migrator .
 ./migrator --help
 ```
 
+多架构容器镜像（`linux/amd64`、`linux/arm64`）发布到 `ghcr.io/openstor/migrator`，并在配置 Docker Hub 凭据时同时发布到 `openstor/migrator`。Canary 构建使用 `:canary` 与 `:sha-<short>`；发布镜像使用不可变的 `RELEASE.YYYY-MM-DDTHH-MM-SSZ` 标签，`latest` 仅在发布后通过摘要单独提升。迁移工作请使用经过审核的发布标签，而不是 `:canary`：
+
+```sh
+docker run --rm ghcr.io/openstor/migrator:<reviewed-tag> --version
+```
+
+将四个离线源硬盘根目录以及状态与备份目录挂载到容器中，并通过环境变量提供密钥值。在作出任何生产使用声明前，仍须满足 [migrator 状态](https://github.com/openstor/migrator/blob/main/docs/zh_CN/status.md) 中的发布门槛。
+
 ## 运行要求
 
 - 全部 4 个源硬盘根目录必须是同一迁移进程可见的本地目录。该工具不会一次仅迁移一块硬盘。
@@ -207,7 +215,7 @@ spec:
       restartPolicy: Never
       containers:
         - name: migrator
-          image: ghcr.io/openstor/migrator:<reviewed-tag> # 镜像发布后可用；否则请从源码构建
+          image: ghcr.io/openstor/migrator:<reviewed-tag> # 使用经过审核的发布标签，不要使用 :canary
           env:
             - name: OPENSTOR_MIGRATOR_SOURCE_CREDENTIALS
               valueFrom:

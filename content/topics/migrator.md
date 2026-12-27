@@ -122,6 +122,14 @@ go build -o migrator .
 ./migrator --help
 ```
 
+Multi-architecture container images (`linux/amd64`, `linux/arm64`) are published to `ghcr.io/openstor/migrator` and, when Docker Hub credentials are configured, `openstor/migrator`. Canary builds use `:canary` and `:sha-<short>`; release images use immutable `RELEASE.YYYY-MM-DDTHH-MM-SSZ` tags, and `latest` is promoted separately by digest after publication. Use a reviewed release tag, not `:canary`, for migration work:
+
+```sh
+docker run --rm ghcr.io/openstor/migrator:<reviewed-tag> --version
+```
+
+Mount the four offline source drive roots plus the state and backup directories into the container, and provide secret values through environment variables. The release gates in the [migrator status](https://github.com/openstor/migrator/blob/main/docs/status.md) still apply before any production-use claim.
+
 ## Requirements
 
 - All four source drive roots must be local directories visible to the same migrator process. The tool does not migrate one drive at a time.
@@ -224,7 +232,7 @@ spec:
       restartPolicy: Never
       containers:
         - name: migrator
-          image: ghcr.io/openstor/migrator:<reviewed-tag> # once an image is published; otherwise build from source
+          image: ghcr.io/openstor/migrator:<reviewed-tag> # use a reviewed release tag, not :canary
           env:
             - name: OPENSTOR_MIGRATOR_SOURCE_CREDENTIALS
               valueFrom:
