@@ -161,7 +161,7 @@ $ go run web-identity.go -cid 204367807228-ok7601k6gj1pgge7m09h7d79co8p35xx.apps
 
 服务端不提供内置的 OpenID 登录页面。浏览器访问需使用从源码构建或包含 `--auth-mode oidc` 的发行版中的独立 [OpenStor Console](https://github.com/openstor/openstor-cli/blob/main/docs/console.md)。管理员需要配置 OpenStor CLI 的固定颁发者（issuer）/客户端 ID、浏览器 HTTPS 源（origin）与回调地址，以及具备独立 CA 信任的实际 S3/Admin HTTPS URL。请将 OpenStor CLI 的回调地址注册到 IdP 中，并针对所选的 OpenStor CLI 版本验证其配置档案（profile）。每个浏览器会话均使用对应用户自身的 STS 凭据和服务端策略，不共用共享管理员身份。服务端不再暴露内置 Web 控制台；旧发行版不会自动获得 OIDC 浏览器登录能力。
 
-服务端的 STS 端点仍然需要 OpenID 配置。请使用具备管理授权的 OpenStor CLI 别名（如果服务端启用了 `--console-address`，则使用其独立的 `--admin-url`）进行配置，并在应用配置后重启 OpenStor：
+服务端的 STS 端点仍然需要 OpenID 配置。请使用具备管理授权的 OpenStor CLI 别名（如果服务端启用了 `--admin-address`，则使用其独立的 `--admin-url`）进行配置，并在应用配置后重启 OpenStor：
 
 ```
 openstor-cli admin config set myopenstor identity_openid config_url="<CONFIG_URL>" client_id="<client_identifier>"

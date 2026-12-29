@@ -15,4 +15,4 @@ Supported configuration subsystems include:
 
 Retained environment variables use the `OPENSTOR_*` prefix. Removed legacy aliases and configuration migrations are not accepted. SSE-KMS, external KMS, Gateway, LDAP, OPA, etcd/DNS federation, Disk Cache, SigV2, and non-Webhook notification drivers are not part of OpenStor.
 
-The management listener is configured with `--address` and optionally `--console-address`; its API is served at `/openstor/admin/v3/...`. See the [project README](https://github.com/openstor/openstor/blob/main/README.md) for startup examples.
+The management listener is configured with `--address` and optionally `--admin-address`; its API is served at `/openstor/admin/v3/...`. See the [project README](https://github.com/openstor/openstor/blob/main/README.md) for startup examples.

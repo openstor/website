@@ -31,7 +31,7 @@ docker run -d --name openstor \
   -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 \
   -e OPENSTOR_ROOT_USER -e OPENSTOR_ROOT_PASSWORD \
   --mount source=openstor-data,target=/data \
-  ghcr.io/openstor/openstor:latest server --console-address ":9001" /data
+  ghcr.io/openstor/openstor:latest server --admin-address ":9001" /data
 ```
 
 ### Windows PowerShell 7.1 或更新版本
@@ -47,7 +47,7 @@ docker run -d --name openstor `
   -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 `
   -e OPENSTOR_ROOT_USER -e OPENSTOR_ROOT_PASSWORD `
   --mount source=openstor-data,target=/data `
-  ghcr.io/openstor/openstor:latest server --console-address ":9001" /data
+  ghcr.io/openstor/openstor:latest server --admin-address ":9001" /data
 ```
 
 S3 端点为 <http://127.0.0.1:9000>，Admin 端点为 <http://127.0.0.1:9001>。使用已配置的凭据，通过 OpenStor CLI [验证上传与下载](https://github.com/openstor/openstor/blob/main/README_zh_CN.md#验证部署)，同一别名可保存两个端点。浏览器访问由独立的 [OpenStor Console](https://github.com/openstor/openstor-cli/blob/main/docs/zh_CN/console.md)提供，使用自己的监听地址。连接时保留现有 S3/Admin 端口、代理映射和各自的 CA 设置。
@@ -77,7 +77,7 @@ docker service create --name openstor \
   --env OPENSTOR_ROOT_USER_FILE=/run/secrets/openstor-root-user \
   --env OPENSTOR_ROOT_PASSWORD_FILE=/run/secrets/openstor-root-password \
   --mount type=volume,source=openstor-data,target=/data \
-  ghcr.io/openstor/openstor:latest server --console-address ":9001" /data
+  ghcr.io/openstor/openstor:latest server --admin-address ":9001" /data
 ```
 
 密钥生命周期见 [Docker Swarm secrets 指南](https://docs.docker.com/engine/swarm/secrets/)。这不是分布式存储部署。本地卷属于单个节点，重新调度服务前应处理好节点与存储位置的关系。存储拓扑见[分布式部署](/topics/zh-cn-distributed/)和[纠删码](/topics/zh-cn-erasure/)。

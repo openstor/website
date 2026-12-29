@@ -31,7 +31,7 @@ docker run -d --name openstor \
   -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 \
   -e OPENSTOR_ROOT_USER -e OPENSTOR_ROOT_PASSWORD \
   --mount source=openstor-data,target=/data \
-  ghcr.io/openstor/openstor:latest server --console-address ":9001" /data
+  ghcr.io/openstor/openstor:latest server --admin-address ":9001" /data
 ```
 
 ### Windows PowerShell 7.1 or newer
@@ -47,7 +47,7 @@ docker run -d --name openstor `
   -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 `
   -e OPENSTOR_ROOT_USER -e OPENSTOR_ROOT_PASSWORD `
   --mount source=openstor-data,target=/data `
-  ghcr.io/openstor/openstor:latest server --console-address ":9001" /data
+  ghcr.io/openstor/openstor:latest server --admin-address ":9001" /data
 ```
 
 The S3 endpoint is <http://127.0.0.1:9000> and the Admin endpoint is <http://127.0.0.1:9001>. [Verify an upload and download](https://github.com/openstor/openstor/blob/main/README.md#verify) with OpenStor CLI using the configured credentials; its alias can store both endpoints. Browser access uses the standalone [OpenStor Console](https://github.com/openstor/openstor-cli/blob/main/docs/console.md), with its own listener. Preserve S3/Admin ports, proxy mappings, and separate CA settings when connecting.
@@ -77,7 +77,7 @@ docker service create --name openstor \
   --env OPENSTOR_ROOT_USER_FILE=/run/secrets/openstor-root-user \
   --env OPENSTOR_ROOT_PASSWORD_FILE=/run/secrets/openstor-root-password \
   --mount type=volume,source=openstor-data,target=/data \
-  ghcr.io/openstor/openstor:latest server --console-address ":9001" /data
+  ghcr.io/openstor/openstor:latest server --admin-address ":9001" /data
 ```
 
 Read [Docker's Swarm secrets guide](https://docs.docker.com/engine/swarm/secrets/) for the secret lifecycle. This example is not a distributed storage deployment. A local volume belongs to one node; account for scheduling and storage placement before rescheduling a service. Follow [distributed deployment](/topics/distributed/) and [erasure coding](/topics/erasure/) for storage topology.
