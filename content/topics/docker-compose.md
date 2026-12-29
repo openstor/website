@@ -40,7 +40,7 @@ The example exposes the S3 endpoint at `http://127.0.0.1:9000`, with four OpenSt
 
 ### Notes
 
-* By default the Docker Compose file uses the Docker image for latest OpenStor server release. You can change the image tag to pull a specific [OpenStor Docker image](https://hub.docker.com/r/openstor/openstor/).
+* By default the Docker Compose file uses the Docker image for latest OpenStor server release. You can change the image tag to pull a specific [OpenStor Docker image](https://github.com/orgs/openstor/packages/container/package/openstor).
 
 * There are 4 openstor distributed instances created by default. You can add more OpenStor services (up to total 16) to your OpenStor Compose deployment. To add a service
   * Replicate a service definition and change the name of the new service appropriately.

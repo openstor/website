@@ -89,7 +89,7 @@ Services in the Swarm which are attached to that network can interact with the h
 
 ### Notes
 
-* By default the Docker Compose file uses the Docker image for latest OpenStor server release. You can change the image tag to pull a specific [OpenStor Docker image](https://hub.docker.com/r/openstor/openstor/).
+* By default the Docker Compose file uses the Docker image for latest OpenStor server release. You can change the image tag to pull a specific [OpenStor Docker image](https://github.com/orgs/openstor/packages/container/package/openstor).
 
 * There are 4 openstor distributed instances created by default. You can add more OpenStor services (up to total 16) to your OpenStor Swarm deployment. To add a service
   * Replicate a service definition and change the name of the new service appropriately.

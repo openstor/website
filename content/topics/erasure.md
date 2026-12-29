@@ -59,7 +59,7 @@ docker run -p 127.0.0.1:9000:9000 --name openstor \
   -v /mnt/data6:/data6 \
   -v /mnt/data7:/data7 \
   -v /mnt/data8:/data8 \
-  openstor/openstor:latest server '/data{1...8}'
+  ghcr.io/openstor/openstor:latest server '/data{1...8}'
 ```
 
 The published port is available only on the Docker host. For remote access, use an authenticated, TLS-protected reverse proxy or a controlled network. Mount each `/mnt/dataN` on the intended drive; eight directories on one disk do not provide eight independent failure domains.

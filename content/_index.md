@@ -37,7 +37,7 @@ docker run -d --name openstor \
   -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 \
   -e OPENSTOR_ROOT_USER -e OPENSTOR_ROOT_PASSWORD \
   --mount source=openstor-data,target=/data \
-  openstor/openstor:latest server --console-address ":9001" /data'''
+  ghcr.io/openstor/openstor:latest server --console-address ":9001" /data'''
 endpoint_note = "S3 endpoint: http://127.0.0.1:9000 · Admin endpoint: http://127.0.0.1:9001"
 link_text = "Docker quick start"
 link_url = "/topics/docker/"

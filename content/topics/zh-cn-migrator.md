@@ -105,7 +105,7 @@ go build -o migrator .
 ./migrator --help
 ```
 
-多架构容器镜像（`linux/amd64`、`linux/arm64`）发布到 `ghcr.io/openstor/migrator`，并在配置 Docker Hub 凭据时同时发布到 `openstor/migrator`。Canary 构建使用 `:canary` 与 `:sha-<short>`；发布镜像使用不可变的 `RELEASE.YYYY-MM-DDTHH-MM-SSZ` 标签，`latest` 仅在发布后通过摘要单独提升。迁移工作请使用经过审核的发布标签，而不是 `:canary`：
+多架构容器镜像（`linux/amd64`、`linux/arm64`）仅发布到 `ghcr.io/openstor/migrator`。Canary 构建使用 `:canary` 与 `:sha-<short>`；发布镜像使用不可变的 `RELEASE.YYYY-MM-DDTHH-MM-SSZ` 标签，`latest` 仅在发布后通过摘要单独提升。迁移工作请使用经过审核的发布标签，而不是 `:canary`：
 
 ```sh
 docker run --rm ghcr.io/openstor/migrator:<reviewed-tag> --version

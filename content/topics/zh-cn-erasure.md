@@ -59,7 +59,7 @@ docker run -p 127.0.0.1:9000:9000 --name openstor \
   -v /mnt/data6:/data6 \
   -v /mnt/data7:/data7 \
   -v /mnt/data8:/data8 \
-  openstor/openstor:latest server '/data{1...8}'
+  ghcr.io/openstor/openstor:latest server '/data{1...8}'
 ```
 
 发布的端口仅允许 Docker 宿主机访问。远端访问可使用带认证和 TLS 的反向代理或受控网络。将每个 `/mnt/dataN` 挂载到计划中的物理盘；同一硬盘上的八个目录不等于八个独立故障域。

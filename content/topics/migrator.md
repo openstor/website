@@ -122,7 +122,7 @@ go build -o migrator .
 ./migrator --help
 ```
 
-Multi-architecture container images (`linux/amd64`, `linux/arm64`) are published to `ghcr.io/openstor/migrator` and, when Docker Hub credentials are configured, `openstor/migrator`. Canary builds use `:canary` and `:sha-<short>`; release images use immutable `RELEASE.YYYY-MM-DDTHH-MM-SSZ` tags, and `latest` is promoted separately by digest after publication. Use a reviewed release tag, not `:canary`, for migration work:
+Multi-architecture container images (`linux/amd64`, `linux/arm64`) are published only to `ghcr.io/openstor/migrator`. Canary builds use `:canary` and `:sha-<short>`; release images use immutable `RELEASE.YYYY-MM-DDTHH-MM-SSZ` tags, and `latest` is promoted separately by digest after publication. Use a reviewed release tag, not `:canary`, for migration work:
 
 ```sh
 docker run --rm ghcr.io/openstor/migrator:<reviewed-tag> --version

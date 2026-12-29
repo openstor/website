@@ -67,7 +67,7 @@ docker volume rm volume_name
 
 ### 注意事项
 
-* 默认情况下Docker Compose file使用的是最新版的OpenStor server的Docker镜像，你可以修改image tag来拉取指定版本的[OpenStor Docker image](https://hub.docker.com/r/openstor/openstor/).
+* 默认情况下Docker Compose file使用的是最新版的OpenStor server的Docker镜像，你可以修改image tag来拉取指定版本的[OpenStor Docker image](https://github.com/orgs/openstor/packages/container/package/openstor).
 
 * 默认情况下会创建4个openstor实例，你可以添加更多的OpenStor服务（最多总共16个）到你的OpenStor Comose deployment。添加一个服务
   * 复制服务定义并适当地更改新服务的名称。

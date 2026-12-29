@@ -20,6 +20,7 @@ This repository hosts the user-facing documentation and public website for the O
 - Internal links use site paths such as `/topics/distributed/`. External links use the canonical repository URL.
 - Reference images and example files from `static/docs-assets/` (site URL `/docs-assets/...`).
 - Keep documentation aligned with the implementation: fail-closed behavior, unsupported states, and safety restrictions must be documented as they exist.
+- Docker image examples must use the explicit `ghcr.io/openstor/...` registry host. Never use hostless image names that resolve to Docker Hub, and do not document Docker Hub as an OpenStor registry.
 
 ## Build and verification
 

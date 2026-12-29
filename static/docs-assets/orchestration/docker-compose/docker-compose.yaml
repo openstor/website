@@ -5,7 +5,7 @@ version: '3.7'
 # it through port 9000.
 services:
   openstor1:
-    image: openstor/openstor:latest
+    image: ghcr.io/openstor/openstor:latest
     volumes:
       - data1-1:/data1
       - data1-2:/data2
@@ -22,7 +22,7 @@ services:
       retries: 3
 
   openstor2:
-    image: openstor/openstor:latest
+    image: ghcr.io/openstor/openstor:latest
     volumes:
       - data2-1:/data1
       - data2-2:/data2
@@ -39,7 +39,7 @@ services:
       retries: 3
 
   openstor3:
-    image: openstor/openstor:latest
+    image: ghcr.io/openstor/openstor:latest
     volumes:
       - data3-1:/data1
       - data3-2:/data2
@@ -56,7 +56,7 @@ services:
       retries: 3
 
   openstor4:
-    image: openstor/openstor:latest
+    image: ghcr.io/openstor/openstor:latest
     volumes:
       - data4-1:/data1
       - data4-2:/data2
@@ -73,7 +73,7 @@ services:
       retries: 3
 
   nginx:
-    image: nginx:1.19.2-alpine
+    image: docker.io/library/nginx:1.19.2-alpine
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
     ports:

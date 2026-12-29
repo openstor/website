@@ -7,15 +7,13 @@ description = "Install Docker Engine or Docker Desktop with Linux containers ena
 
 Install [Docker Engine](https://docs.docker.com/engine/install/) or Docker Desktop with Linux containers enabled. OpenStor's published container images are Linux images, including when run from macOS or Windows. The release workflow builds Linux amd64 and arm64 images.
 
-Choose Docker Hub or the GitHub Container Registry (GHCR):
+OpenStor images are published only to the GitHub Container Registry (GHCR):
 
 ```sh
-docker pull openstor/openstor:latest
-# Alternative registry:
 docker pull ghcr.io/openstor/openstor:latest
 ```
 
-The examples use `openstor/openstor:latest` for local evaluation. For deployments, select a reviewed release tag or digest; see [release verification](/topics/releasing/#4-verify-before-announcing). Substitute the GHCR name anywhere below if you use that registry.
+The examples use `ghcr.io/openstor/openstor:latest` for local evaluation. For deployments, select a reviewed release tag or digest; see [release verification](/topics/releasing/#4-verify-before-announcing).
 
 ## Start a persistent local server
 
@@ -33,7 +31,7 @@ docker run -d --name openstor \
   -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 \
   -e OPENSTOR_ROOT_USER -e OPENSTOR_ROOT_PASSWORD \
   --mount source=openstor-data,target=/data \
-  openstor/openstor:latest server --console-address ":9001" /data
+  ghcr.io/openstor/openstor:latest server --console-address ":9001" /data
 ```
 
 ### Windows PowerShell 7.1 or newer
@@ -49,7 +47,7 @@ docker run -d --name openstor `
   -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 `
   -e OPENSTOR_ROOT_USER -e OPENSTOR_ROOT_PASSWORD `
   --mount source=openstor-data,target=/data `
-  openstor/openstor:latest server --console-address ":9001" /data
+  ghcr.io/openstor/openstor:latest server --console-address ":9001" /data
 ```
 
 The S3 endpoint is <http://127.0.0.1:9000> and the Admin endpoint is <http://127.0.0.1:9001>. [Verify an upload and download](https://github.com/openstor/openstor/blob/main/README.md#verify) with OpenStor CLI using the configured credentials; its alias can store both endpoints. Browser access uses the standalone [OpenStor Console](https://github.com/openstor/openstor-cli/blob/main/docs/console.md), with its own listener. Preserve S3/Admin ports, proxy mappings, and separate CA settings when connecting.
@@ -79,7 +77,7 @@ docker service create --name openstor \
   --env OPENSTOR_ROOT_USER_FILE=/run/secrets/openstor-root-user \
   --env OPENSTOR_ROOT_PASSWORD_FILE=/run/secrets/openstor-root-password \
   --mount type=volume,source=openstor-data,target=/data \
-  openstor/openstor:latest server --console-address ":9001" /data
+  ghcr.io/openstor/openstor:latest server --console-address ":9001" /data
 ```
 
 Read [Docker's Swarm secrets guide](https://docs.docker.com/engine/swarm/secrets/) for the secret lifecycle. This example is not a distributed storage deployment. A local volume belongs to one node; account for scheduling and storage placement before rescheduling a service. Follow [distributed deployment](/topics/distributed/) and [erasure coding](/topics/erasure/) for storage topology.
@@ -101,10 +99,10 @@ docker start openstor
 The root `Dockerfile` compiles the supplied build context, including local edits. From a cloned repository:
 
 ```sh
-docker build --build-arg VCS_REF="$(git rev-parse HEAD)" -t openstor:local .
+docker build --build-arg VCS_REF="$(git rev-parse HEAD)" -t localhost/openstor:local .
 ```
 
-Replace the image name in the startup example with `openstor:local`. By comparison, `make docker` first builds a host binary and copies it through `Dockerfile.dev`; the binary must match the container's Linux architecture. The release workflow uses `Dockerfile.ci` with precompiled release binaries.
+Replace the image name in the startup example with `localhost/openstor:local`. By comparison, `make docker` first builds a host binary and copies it through `Dockerfile.dev`; the binary must match the container's Linux architecture. The release workflow uses `Dockerfile.ci` with precompiled release binaries.
 
 ## Further reading
 

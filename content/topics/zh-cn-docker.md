@@ -7,15 +7,13 @@ description = "安装 Docker Engine 或启用 Linux 容器的 Docker Desktop。O
 
 安装 [Docker Engine](https://docs.docker.com/engine/install/) 或启用 Linux 容器的 Docker Desktop。OpenStor 发布的容器镜像是 Linux 镜像，在 macOS 和 Windows 上也通过 Linux 容器运行。发布流程构建 Linux amd64 与 arm64 镜像。
 
-可选择 Docker Hub 或 GitHub Container Registry（GHCR）：
+OpenStor 镜像仅发布到 GitHub Container Registry（GHCR）：
 
 ```sh
-docker pull openstor/openstor:latest
-# 也可选择：
 docker pull ghcr.io/openstor/openstor:latest
 ```
 
-下文使用 `openstor/openstor:latest` 进行本地体验。实际部署请固定经过审核的版本标签或摘要，见[发布验证步骤](/topics/zh-cn-releasing/)。使用 GHCR 时，替换下面的镜像名称即可。
+下文使用 `ghcr.io/openstor/openstor:latest` 进行本地体验。实际部署请固定经过审核的版本标签或摘要，见[发布验证步骤](/topics/zh-cn-releasing/)。
 
 ## 启动带持久存储的本地服务
 
@@ -33,7 +31,7 @@ docker run -d --name openstor \
   -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 \
   -e OPENSTOR_ROOT_USER -e OPENSTOR_ROOT_PASSWORD \
   --mount source=openstor-data,target=/data \
-  openstor/openstor:latest server --console-address ":9001" /data
+  ghcr.io/openstor/openstor:latest server --console-address ":9001" /data
 ```
 
 ### Windows PowerShell 7.1 或更新版本
@@ -49,7 +47,7 @@ docker run -d --name openstor `
   -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 `
   -e OPENSTOR_ROOT_USER -e OPENSTOR_ROOT_PASSWORD `
   --mount source=openstor-data,target=/data `
-  openstor/openstor:latest server --console-address ":9001" /data
+  ghcr.io/openstor/openstor:latest server --console-address ":9001" /data
 ```
 
 S3 端点为 <http://127.0.0.1:9000>，Admin 端点为 <http://127.0.0.1:9001>。使用已配置的凭据，通过 OpenStor CLI [验证上传与下载](https://github.com/openstor/openstor/blob/main/README_zh_CN.md#验证部署)，同一别名可保存两个端点。浏览器访问由独立的 [OpenStor Console](https://github.com/openstor/openstor-cli/blob/main/docs/zh_CN/console.md)提供，使用自己的监听地址。连接时保留现有 S3/Admin 端口、代理映射和各自的 CA 设置。
@@ -79,7 +77,7 @@ docker service create --name openstor \
   --env OPENSTOR_ROOT_USER_FILE=/run/secrets/openstor-root-user \
   --env OPENSTOR_ROOT_PASSWORD_FILE=/run/secrets/openstor-root-password \
   --mount type=volume,source=openstor-data,target=/data \
-  openstor/openstor:latest server --console-address ":9001" /data
+  ghcr.io/openstor/openstor:latest server --console-address ":9001" /data
 ```
 
 密钥生命周期见 [Docker Swarm secrets 指南](https://docs.docker.com/engine/swarm/secrets/)。这不是分布式存储部署。本地卷属于单个节点，重新调度服务前应处理好节点与存储位置的关系。存储拓扑见[分布式部署](/topics/zh-cn-distributed/)和[纠删码](/topics/zh-cn-erasure/)。
@@ -101,10 +99,10 @@ docker start openstor
 根目录的 `Dockerfile` 编译传入的构建上下文，包括本地修改。在克隆的仓库中运行：
 
 ```sh
-docker build --build-arg VCS_REF="$(git rev-parse HEAD)" -t openstor:local .
+docker build --build-arg VCS_REF="$(git rev-parse HEAD)" -t localhost/openstor:local .
 ```
 
-将启动示例中的镜像替换为 `openstor:local` 即可。`make docker` 则先构建主机二进制，再通过 `Dockerfile.dev` 复制到镜像，二进制必须匹配容器的 Linux 架构。发布流程使用 `Dockerfile.ci` 与预编译发行二进制；
+将启动示例中的镜像替换为 `localhost/openstor:local` 即可。`make docker` 则先构建主机二进制，再通过 `Dockerfile.dev` 复制到镜像，二进制必须匹配容器的 Linux 架构。发布流程使用 `Dockerfile.ci` 与预编译发行二进制；
 
 ## 继续阅读
 
