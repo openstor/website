@@ -12,6 +12,10 @@ Dashboard 与服务端以及 `openstor-cli` 相互独立：
 - Dashboard 不读取 CLI 别名、`$HOME/.openstor-cli/config.json` 或任何其他 CLI 配置文件。它没有 `local` 认证配置档案，也不支持 `--alias` 或 `--config-dir` 兼容模式。
 - Dashboard 自有的环境变量统一使用 `OPENSTOR_DASHBOARD_*` 前缀。Dashboard 不读取 `OPENSTOR_CLI_*` 变量。
 
+## Docker Compose 全栈快速开始
+
+本地开发的服务端加 Dashboard 示例见 [Docker Compose 全栈快速开始](/topics/zh-cn-quickstart/)。它会启动 HTTPS OpenStor 服务端，生成本地开发 CA，通过 `ghcr.io/openstor/openstor-cli` 创建专用 Dashboard IAM 用户，并以 `--auth-mode native`、`--s3-url https://openstor:9444`、`--admin-url https://openstor:9445`、指向开发 CA 的 `--s3-ca` 与 `--admin-ca`、`--public-url https://localhost:9443`、`--allow-writes`、`--allow-sharing` 以及 `--share-url https://localhost:9444` 运行本 Dashboard。所有发布端口仅绑定到 `127.0.0.1`。示例使用自签名 CA 与较宽泛的本地开发 IAM 权限；仅在本地开发时信任导出的 CA，切勿用于生产环境。移除 `--allow-writes`、`--allow-sharing` 与 `--share-url` 可保持 Dashboard 只读。
+
 ## 认证配置档案
 
 Dashboard 仅支持两种认证配置档案，且均要求 HTTPS：

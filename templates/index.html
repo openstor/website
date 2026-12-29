@@ -35,7 +35,12 @@
             <pre><code>{{ quick.command }}</code></pre>
           </div>
           <p class="home-quickstart-endpoints">{{ quick.endpoint_note }}</p>
-          <a class="btn btn-primary btn-sm" href="{{ quick.link_url }}">{{ quick.link_text }} <span aria-hidden="true">&rarr;</span></a>
+          <div class="home-actions">
+            <a class="btn btn-primary btn-sm" href="{{ quick.link_url }}">{{ quick.link_text }} <span aria-hidden="true">&rarr;</span></a>
+            {% if quick.dashboard_link_url %}
+            <a class="btn btn-neutral btn-sm" href="{{ quick.dashboard_link_url }}">{{ quick.dashboard_link_text }} <span aria-hidden="true">&rarr;</span></a>
+            {% endif %}
+          </div>
         </div>
       </div>
     </div>

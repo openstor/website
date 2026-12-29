@@ -12,6 +12,10 @@ The dashboard is separate from the OpenStor server and from `openstor-cli`:
 - The dashboard does not read CLI aliases, `$HOME/.openstor-cli/config.json`, or any other CLI configuration file. There is no `local` authentication profile, `--alias` flag, or `--config-dir` compatibility mode.
 - Dashboard-owned environment variables use the `OPENSTOR_DASHBOARD_*` prefix. The dashboard does not read `OPENSTOR_CLI_*` variables.
 
+## Docker Compose full-stack quickstart
+
+For a local-development server plus dashboard stack, use the [Docker Compose full-stack quickstart](/topics/quickstart/). It starts the HTTPS OpenStor server, generates a local development CA, provisions a dedicated dashboard IAM user with `ghcr.io/openstor/openstor-cli`, and runs this dashboard with `--auth-mode native`, `--s3-url https://openstor:9444`, `--admin-url https://openstor:9445`, `--s3-ca` and `--admin-ca` set to the development CA, `--public-url https://localhost:9443`, `--allow-writes`, `--allow-sharing`, and `--share-url https://localhost:9444`. All published ports bind to `127.0.0.1` only. The example uses a self-signed CA and broad local-development IAM permissions; trust the exported CA only for local development and never use the example in production. Remove `--allow-writes`, `--allow-sharing`, and `--share-url` to keep the dashboard read-only.
+
 ## Authentication profiles
 
 The dashboard supports exactly two authentication profiles, both over HTTPS:

@@ -289,5 +289,93 @@ class ModernDocumentationContractTests(unittest.TestCase):
         self.assertTrue((ROOT / "content/topics/zh-cn-s3-api-compatibility.md").is_file())
 
 
+class ComposeQuickstartContractTests(unittest.TestCase):
+    ASSETS = ROOT / "static/docs-assets/quickstart/dashboard"
+    ASSET_URLS = [
+        "/docs-assets/quickstart/dashboard/compose.full.yaml",
+        "/docs-assets/quickstart/dashboard/env.example",
+        "/docs-assets/quickstart/dashboard/scripts/certs-init.sh",
+        "/docs-assets/quickstart/dashboard/scripts/iam-init.sh",
+        "/docs-assets/quickstart/dashboard/scripts/dashboard-policy.json",
+    ]
+
+    def read(self, name):
+        return (ROOT / "content/topics" / name).read_text(encoding="utf-8")
+
+    def asset(self, name):
+        return (self.ASSETS / name).read_text(encoding="utf-8")
+
+    def test_bilingual_quickstart_pages_and_nav(self):
+        nav = (ROOT / "_data/nav.yml").read_text(encoding="utf-8")
+        self.assertIn("en: quickstart", nav)
+        self.assertIn("zh: zh-cn-quickstart", nav)
+        for page in ("quickstart.md", "zh-cn-quickstart.md"):
+            with self.subTest(page=page):
+                text = self.read(page)
+                self.assertTrue((ROOT / "content/topics" / page).is_file())
+                needles = [
+                    "compose.full.yaml", ".env.example", "docker compose",
+                    "https://localhost:9443", "certs-init:/certs/ca.crt",
+                    "--allow-writes",
+                ]
+                needles.append("只读" if page.startswith("zh") else "read-only")
+                for needle in needles:
+                    self.assertIn(needle, text)
+                self.assertTrue("/topics/dashboard/" in text or "/topics/zh-cn-dashboard/" in text)
+                for url in self.ASSET_URLS:
+                    self.assertIn(url, text)
+
+    def test_homepage_links_full_stack_quickstart_and_dashboard(self):
+        en = (ROOT / "content/_index.md").read_text(encoding="utf-8")
+        zh = (ROOT / "content/zh-cn/_index.md").read_text(encoding="utf-8")
+        for text, lang in ((en, "en"), (zh, "zh")):
+            with self.subTest(lang=lang):
+                self.assertIn("/topics/quickstart/" if lang == "en" else "/topics/zh-cn-quickstart/", text)
+                self.assertIn("/topics/dashboard/" if lang == "en" else "/topics/zh-cn-dashboard/", text)
+                self.assertIn("compose.full.yaml", text)
+
+    def test_dashboard_and_docker_pages_link_quickstart(self):
+        en_quick = "/topics/quickstart/"
+        zh_quick = "/topics/zh-cn-quickstart/"
+        for page in ("dashboard.md", "docker.md", "docker-compose.md"):
+            with self.subTest(page=page):
+                self.assertIn(en_quick, self.read(page))
+        for page in ("zh-cn-dashboard.md", "zh-cn-docker.md", "zh-cn-orchestration-docker-compose.md"):
+            with self.subTest(page=page):
+                self.assertIn(zh_quick, self.read(page))
+
+    def test_downloadable_assets_reflect_verified_flags(self):
+        compose = self.asset("compose.full.yaml")
+        for needle in (
+            "certs-init:", "openstor:", "iam-init:", "dashboard:",
+            "ghcr.io/openstor/openstor:latest",
+            "ghcr.io/openstor/openstor-cli:latest",
+            "ghcr.io/openstor/dashboard:latest",
+            "127.0.0.1:9443:9443", "127.0.0.1:9444:9444", "127.0.0.1:9445:9445",
+            "--certs-dir", "/certs/server", "--address", "\":9444\"",
+            "--admin-address", "\":9445\"", "--auth-mode", "native",
+            "https://openstor:9444", "https://openstor:9445",
+            "https://localhost:9443", "https://localhost:9444",
+            "--s3-url", "--admin-url", "--s3-ca", "--admin-ca",
+            "--public-url", "--tls-cert", "--tls-key", "--data-dir",
+            "--allow-writes", "--allow-sharing", "--share-url",
+        ):
+            self.assertIn(needle, compose)
+        env = self.asset("env.example")
+        for needle in ("OPENSTOR_ROOT_USER=", "OPENSTOR_ROOT_PASSWORD=",
+                       "DASHBOARD_IAM_USER=", "DASHBOARD_IAM_SECRET="):
+            self.assertIn(needle, env)
+        certs = self.asset("scripts/certs-init.sh")
+        for needle in ("DNS:localhost", "IP:127.0.0.1", "DNS:openstor", "DNS:dashboard"):
+            self.assertIn(needle, certs)
+        iam = self.asset("scripts/iam-init.sh")
+        for needle in ("openstor-cli", "admin info", "admin policy add", "admin user add", "admin policy set"):
+            self.assertIn(needle, iam)
+        policy = json.loads(self.asset("scripts/dashboard-policy.json"))
+        actions = [action for statement in policy["Statement"] for action in statement["Action"]]
+        self.assertIn("admin:*", actions)
+        self.assertIn("s3:*", actions)
+
+
 if __name__ == "__main__":
     unittest.main()

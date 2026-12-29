@@ -10,7 +10,7 @@ eyebrow = "开源 S3 兼容对象存储"
 subtitle = "支持 IAM、OIDC 与多存储池扩展的纠删码对象存储"
 description = "OpenStor 是使用 Go 编写的 Apache-2.0 许可 S3 兼容对象存储服务端。既可在本地运行单节点 FS 服务，也可部署使用 4–16 盘纠删集的分布式 Erasure 集群，支持本地加密、IAM 与 OIDC、生命周期、复制以及 Webhook 通知。"
 primary_button_text = "开始使用"
-primary_button_url = "/topics/zh-cn-docker/"
+primary_button_url = "/topics/zh-cn-quickstart/"
 secondary_button_text = "Kubernetes 与 Helm"
 secondary_button_url = "/topics/zh-cn-charts/"
 tertiary_button_text = "查看文档"
@@ -25,22 +25,17 @@ badges = [
 ]
 
 [extra.quickstart]
-eyebrow = "快速开始"
-title = "在本地运行 OpenStor"
-note = "需要 Docker Engine 或启用 Linux 容器的 Docker Desktop。启动服务端前请先配置非默认 root 凭据。"
-command = '''export OPENSTOR_ROOT_USER=openstor-admin
-OPENSTOR_ROOT_PASSWORD="$(openssl rand -hex 32)"
-export OPENSTOR_ROOT_PASSWORD
-
-docker volume create openstor-data
-docker run -d --name openstor \
-  -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 \
-  -e OPENSTOR_ROOT_USER -e OPENSTOR_ROOT_PASSWORD \
-  --mount source=openstor-data,target=/data \
-  ghcr.io/openstor/openstor:latest server --admin-address ":9001" /data'''
-endpoint_note = "S3 端点：http://127.0.0.1:9000 · Admin 端点：http://127.0.0.1:9001"
-link_text = "Docker 快速入门"
-link_url = "/topics/zh-cn-docker/"
+eyebrow = "全栈快速开始"
+title = "使用 Docker Compose 启动 OpenStor + Dashboard"
+note = "仅用于本地开发：从快速开始页下载 compose.full.yaml、.env.example 与初始化脚本，替换密钥占位符，并信任生成的开发 CA。发布端口仅绑定到 127.0.0.1。"
+command = '''cp .env.example .env  # 在 .env 中设置强密钥
+docker compose -f compose.full.yaml up -d
+docker compose -f compose.full.yaml cp certs-init:/certs/ca.crt ./openstor-local-ca.crt'''
+endpoint_note = "信任本地 CA 后打开 https://localhost:9443 · S3 https://localhost:9444 · Admin https://localhost:9445"
+link_text = "全栈快速开始"
+link_url = "/topics/zh-cn-quickstart/"
+dashboard_link_text = "Dashboard 指南"
+dashboard_link_url = "/topics/zh-cn-dashboard/"
 
 [extra.release]
 title = "最新版本"
@@ -186,11 +181,17 @@ description = "使用 openstor-cli 或 OpenStor Go SDK 管理存储桶与对象�
 button_text = "CLI 与 SDK"
 button_url = "/topics/zh-cn-cli-sdk/"
 
+[[extra.documentation_cards]]
+title = "OpenStor Dashboard"
+description = "通过 HTTPS 运行独立的浏览器管理应用，支持原生 IAM 或 OIDC 登录、显式参数与默认只读模式。"
+button_text = "Dashboard 指南"
+button_url = "/topics/zh-cn-dashboard/"
+
 [extra.cta]
 title = "准备好运行 OpenStor 了吗？"
-description = "先用 Docker 在本地启动，然后浏览文档与 GitHub 源码。"
-primary_text = "Docker 快速入门"
-primary_url = "/topics/zh-cn-docker/"
+description = "先使用全栈 Docker Compose 快速开始在本地启动，然后浏览文档与 GitHub 源码。"
+primary_text = "开始使用"
+primary_url = "/topics/zh-cn-quickstart/"
 secondary_text = "在 GitHub 上查看"
 secondary_url = "https://github.com/openstor/openstor"
 +++

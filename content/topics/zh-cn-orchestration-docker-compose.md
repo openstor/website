@@ -5,6 +5,8 @@ description = "Docker Compose允许定义和运行单主机，多容器Docker应
 
 Docker Compose允许定义和运行单主机，多容器Docker应用程序。
 
+如需本地开发的全栈服务端加 [OpenStor Dashboard](/topics/zh-cn-dashboard/) 示例（包含 HTTPS S3/Admin 端点、生成的开发 CA 与 Dashboard IAM 初始化），请使用 [Docker Compose 全栈快速开始](/topics/zh-cn-quickstart/)。下方的分布式示例仅启动位于 Nginx 后的 OpenStor 服务端实例。
+
 使用Compose，您可以使用Compose文件来配置OpenStor服务。 然后，使用单个命令，您可以通过你的配置创建并启动所有分布式OpenStor实例。 分布式OpenStor实例将部署在同一主机上的多个容器中。 这是建立基于分布式OpenStor的开发，测试和预发布环境的好方法。
 
 ## 1. 前提条件

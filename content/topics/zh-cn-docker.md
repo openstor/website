@@ -3,6 +3,10 @@ title = "OpenStor Docker 快速入门"
 description = "安装 Docker Engine 或启用 Linux 容器的 Docker Desktop。OpenStor 发布的容器镜像是 Linux 镜像，在 macOS 和 Windows 上也通过 Linux 容器运行。发布流程构建 Linux amd64 与 arm64 镜像。"
 +++
 
+## 服务端与 Dashboard 全栈示例
+
+如需通过一条命令同时启动 OpenStor 服务端与独立的 HTTPS [OpenStor Dashboard](/topics/zh-cn-dashboard/)，请使用 [Docker Compose 全栈快速开始](/topics/zh-cn-quickstart/)。示例会生成本地开发 CA、创建专用 Dashboard IAM 用户，并仅将 HTTPS S3（`https://localhost:9444`）、Admin（`https://localhost:9445`）与 Dashboard（`https://localhost:9443`）发布到 `127.0.0.1`。下方的 `docker run` 示例仅启动服务端；浏览器访问始终使用独立的 Dashboard 并通过 HTTPS 提供。
+
 ## 环境与镜像
 
 安装 [Docker Engine](https://docs.docker.com/engine/install/) 或启用 Linux 容器的 Docker Desktop。OpenStor 发布的容器镜像是 Linux 镜像，在 macOS 和 Windows 上也通过 Linux 容器运行。发布流程构建 Linux amd64 与 arm64 镜像。

@@ -3,6 +3,10 @@ title = "OpenStor Docker Quickstart Guide"
 description = "Install Docker Engine or Docker Desktop with Linux containers enabled. OpenStor's published container images are Linux images, including when run from macOS or Windows. The..."
 +++
 
+## Full-stack server and Dashboard
+
+To start the OpenStor server and the standalone HTTPS [OpenStor Dashboard](/topics/dashboard/) together with one command, use the [Docker Compose full-stack quickstart](/topics/quickstart/). It generates a local development CA, provisions a dedicated dashboard IAM user, and publishes HTTPS S3 (`https://localhost:9444`), Admin (`https://localhost:9445`), and Dashboard (`https://localhost:9443`) on `127.0.0.1` only. The `docker run` example below starts only the server; browser access always uses the independent Dashboard over HTTPS.
+
 ## Prerequisites and images
 
 Install [Docker Engine](https://docs.docker.com/engine/install/) or Docker Desktop with Linux containers enabled. OpenStor's published container images are Linux images, including when run from macOS or Windows. The release workflow builds Linux amd64 and arm64 images.

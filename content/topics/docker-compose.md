@@ -5,6 +5,8 @@ description = "Docker Compose allows defining and running single host, multi-con
 
 Docker Compose allows defining and running single host, multi-container Docker applications.
 
+For a local-development full-stack server plus [OpenStor Dashboard](/topics/dashboard/) stack with HTTPS S3/Admin endpoints, a generated development CA, and dashboard IAM provisioning, use the [Docker Compose full-stack quickstart](/topics/quickstart/). The distributed example below starts only OpenStor server instances behind Nginx.
+
 With Compose, you use a Compose file to configure OpenStor services. Then, using a single command, you can create and launch all the Distributed OpenStor instances from your configuration. Distributed OpenStor instances will be deployed in multiple containers on the same host. This is a great way to set up development, testing, and staging environments, based on Distributed OpenStor.
 
 Set `OPENSTOR_ROOT_USER` and `OPENSTOR_ROOT_PASSWORD` explicitly before rendering

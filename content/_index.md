@@ -10,7 +10,7 @@ eyebrow = "Open source S3-compatible object storage"
 subtitle = "Erasure-coded object storage with IAM, OIDC, and multi-pool scale"
 description = "OpenStor is an Apache-2.0 S3-compatible object storage server written in Go. Run a single-node FS server locally or a distributed Erasure cluster with 4–16 drive erasure sets, local encryption, IAM and OIDC, lifecycle, replication, and Webhook notifications."
 primary_button_text = "Get Started"
-primary_button_url = "/topics/docker/"
+primary_button_url = "/topics/quickstart/"
 secondary_button_text = "Kubernetes & Helm"
 secondary_button_url = "/topics/charts/"
 tertiary_button_text = "View Docs"
@@ -25,22 +25,17 @@ badges = [
 ]
 
 [extra.quickstart]
-eyebrow = "Quick start"
-title = "Run OpenStor locally"
-note = "Requires Docker Engine or Docker Desktop with Linux containers. Configure non-default root credentials before starting the server."
-command = '''export OPENSTOR_ROOT_USER=openstor-admin
-OPENSTOR_ROOT_PASSWORD="$(openssl rand -hex 32)"
-export OPENSTOR_ROOT_PASSWORD
-
-docker volume create openstor-data
-docker run -d --name openstor \
-  -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 \
-  -e OPENSTOR_ROOT_USER -e OPENSTOR_ROOT_PASSWORD \
-  --mount source=openstor-data,target=/data \
-  ghcr.io/openstor/openstor:latest server --admin-address ":9001" /data'''
-endpoint_note = "S3 endpoint: http://127.0.0.1:9000 · Admin endpoint: http://127.0.0.1:9001"
-link_text = "Docker quick start"
-link_url = "/topics/docker/"
+eyebrow = "Full-stack quickstart"
+title = "Start OpenStor + Dashboard with Docker Compose"
+note = "Local development only: download compose.full.yaml, .env.example, and the init scripts from the quickstart, replace the secret placeholders, and trust the generated development CA. Published ports bind to 127.0.0.1 only."
+command = '''cp .env.example .env  # set strong secrets in .env
+docker compose -f compose.full.yaml up -d
+docker compose -f compose.full.yaml cp certs-init:/certs/ca.crt ./openstor-local-ca.crt'''
+endpoint_note = "Open https://localhost:9443 after trusting the local CA · S3 https://localhost:9444 · Admin https://localhost:9445"
+link_text = "Full-stack quickstart"
+link_url = "/topics/quickstart/"
+dashboard_link_text = "Dashboard guide"
+dashboard_link_url = "/topics/dashboard/"
 
 [extra.release]
 title = "Latest release"
@@ -186,11 +181,17 @@ description = "Manage buckets and objects with openstor-cli or the OpenStor Go S
 button_text = "CLI & SDK"
 button_url = "/topics/cli-sdk/"
 
+[[extra.documentation_cards]]
+title = "OpenStor Dashboard"
+description = "Run the standalone browser management application over HTTPS with native IAM or OIDC login, explicit flags, and read-only defaults."
+button_text = "Dashboard guide"
+button_url = "/topics/dashboard/"
+
 [extra.cta]
 title = "Ready to run OpenStor?"
-description = "Start locally with Docker, then explore the documentation and source on GitHub."
-primary_text = "Docker quick start"
-primary_url = "/topics/docker/"
+description = "Start locally with the full-stack Docker Compose quickstart, then explore the documentation and source on GitHub."
+primary_text = "Get Started"
+primary_url = "/topics/quickstart/"
 secondary_text = "View on GitHub"
 secondary_url = "https://github.com/openstor/openstor"
 +++
