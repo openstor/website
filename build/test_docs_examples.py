@@ -206,16 +206,56 @@ class ModernDocumentationContractTests(unittest.TestCase):
             text = re.sub(r"\s+", " ", self.read(page))
             self.assertContainsAll(text, [
                 "feature commits",
-                "not necessarily present in current public releases or Go module proxies",
+                "pinned by the applications as Go commit pseudo-versions",
+                "`go.sum`",
             ], page)
         for page in ("zh-cn-cli-sdk.md", "zh-cn-s3-api-compatibility.md"):
             text = re.sub(r"\s+", "", self.read(page))
-            for needle in ("功能提交", "未必已包含在当前公开发布版本或Go模块代理中"):
+            for needle in ("功能提交", "提交伪版本", "go.sum"):
                 with self.subTest(label=page, needle=needle):
                     self.assertIn(needle, text)
         self.assertNotIn("Current OpenStor CLI/Console and OpenStor SDK v8 support", self.read("cli-sdk.md"))
         self.assertNotIn("Recent OpenStor SDK v8", self.read("s3-api-compatibility.md"))
         self.assertNotIn("新版 OpenStor SDK v8 提供", self.read("zh-cn-s3-api-compatibility.md"))
+
+    def test_internal_library_dependency_model_bilingual(self):
+        en_releasing = re.sub(r"\s+", " ", self.read("releasing.md"))
+        self.assertContainsAll(en_releasing, [
+            "`openstor-sdk` and `openstor-kits` are internal libraries",
+            "no independent release tags, artifacts, images, or release workflow",
+            "CI on `main` is their release gate",
+            "Go commit pseudo-versions",
+            "tested SDK and kits commits",
+            "fresh empty `GOMODCACHE`",
+            "`go.sum`",
+            "RELEASE.YYYY-MM-DDTHH-MM-SSZ",
+            "github.com/openstor/openstor-sdk/v8",
+        ], "releasing.md")
+        zh_releasing = re.sub(r"\s+", "", self.read("zh-cn-releasing.md"))
+        for needle in (
+            "`openstor-sdk`与`openstor-kits`是内部库",
+            "没有独立的发布标签、构建产物、镜像或发布流程",
+            "分支CI是发布门禁",
+            "Go提交伪版本",
+            "经过测试的SDK与kits提交",
+            "全新的空`GOMODCACHE`",
+            "go.sum",
+            "RELEASE.YYYY-MM-DDTHH-MM-SSZ",
+            "github.com/openstor/openstor-sdk/v8",
+        ):
+            with self.subTest(label="zh-cn-releasing.md", needle=needle):
+                self.assertIn(needle, zh_releasing)
+        for page in ("cli-sdk.md", "release-promotion.md"):
+            text = re.sub(r"\s+", " ", self.read(page))
+            self.assertContainsAll(text, [
+                "internal libraries", "Go commit pseudo-versions",
+                "fresh empty `GOMODCACHE`", "independent release tags",
+            ], page)
+        for page in ("zh-cn-cli-sdk.md", "zh-cn-release-promotion.md"):
+            text = re.sub(r"\s+", "", self.read(page))
+            for needle in ("内部库", "提交伪版本", "全新的空`GOMODCACHE`", "没有独立"):
+                with self.subTest(label=page, needle=needle):
+                    self.assertIn(needle, text)
 
     def test_migrator_context_invariants_bilingual(self):
         en = self.read("migrator.md")

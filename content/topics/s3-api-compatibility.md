@@ -256,9 +256,11 @@ default, or both; object `<Retention>` supports `EventHold` and
   checksum options require a separately constructed checksum-enabled SDK client.
   This is a client policy, not a requirement to disable checksums on the server.
 - **Availability:** the modern APIs and limits on this page exist at the
-  reviewed feature commits; they are not necessarily present in current public
-  releases or Go module proxies. Verify the release or proxy version you
-  consume before relying on them.
+  reviewed feature commits pinned by the applications as Go commit
+  pseudo-versions. `openstor-sdk/v8` and `openstor-kits` are internal libraries
+  without independent release tags or artifacts; verify the pseudo-version and
+  `go.sum` entries pinned by the application release you consume before relying
+  on these APIs. A Go module proxy can only serve a commit that has been pushed.
 - At the reviewed OpenStor SDK v8 feature commits, the SDK exposes checksum,
   `GetPart`, multipart VersionId (including additive initiation/abort result
   APIs), event-hold DTOs, conditional copy/completion, and bulk-delete per-item

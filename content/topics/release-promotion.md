@@ -14,17 +14,18 @@ and stable promotion are separate operations:
 3. Pull/run the GHCR image by digest and execute the existing real S3 startup,
    create/put/get/delete probe. This runtime smoke test covers Linux amd64; other
    release architectures are cross-compiled, not claimed to have been booted.
-4. Record the source commit and registry digests in `release-manifest.json`, upload
-   assets to a stable draft and download/compare every asset. Stop at the draft.
-   Fixed-version images may already be public; this is not an RC or a guarantee
-   of private distribution.
+4. Record the source commit, tested SDK and kits commits, and registry digests
+   in `release-manifest.json`, upload assets to a stable draft and
+   download/compare every asset. Stop at the draft. Fixed-version images may
+   already be public; this is not an RC or a guarantee of private distribution.
 5. Prepare stable drafts and immutable version images for the same tag in
    `openstor/dashboard`, `openstor/openstor-cli` and `openstor/openstor`, then
    run official `openstor/dashboard` main `triple-release-acceptance.yml`.
    Review the successful run, unchanged asset/program/image identities, all six
-   platform image manifests, identical SDK pins, required profiles, explicit
-   OIDC/browser decision, and attestation SHA-256. Local execution reports
-   cannot substitute for that official run.
+   platform image manifests, identical SDK pseudo-version pins, recorded tested
+   SDK and kits commits, required profiles, explicit OIDC/browser decision, and
+   attestation SHA-256. Local execution reports cannot substitute for that
+   official run.
 6. Manually run `publish-release.yml` on `main` in the fixed order
    `dashboard -> openstor-cli -> openstor` with the existing `tag`,
    `acceptance_run_id` and `attestation_sha256`. It checks that all three drafts
@@ -36,6 +37,17 @@ and stable promotion are separate operations:
    valid timestamp tags, checks the current tag commit and each registry digest,
    and promotes the recorded digests only when no newer stable release exists.
    The GitHub latest marker is updated after the registry aliases verify.
+
+## Internal library dependencies
+
+`openstor-sdk` and `openstor-kits` are internal libraries without independent
+release tags, artifacts, images, or release workflows; CI on `main` is their
+release gate. Applications pin the tested commits with Go commit pseudo-versions
+in `go.mod` and record the tested SDK and kits commits in their release evidence
+and manifests. Dependency pins and `go.sum` must be verified from a fresh empty
+`GOMODCACHE` against the module proxy. Application releases keep immutable
+`RELEASE.YYYY-MM-DDTHH-MM-SSZ` timestamp tags and never use SemVer product
+versions; the SDK module path remains `github.com/openstor/openstor-sdk/v8`.
 
 ## Publication and promotion share one critical section
 

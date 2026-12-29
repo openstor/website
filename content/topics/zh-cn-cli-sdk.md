@@ -26,18 +26,23 @@ openstor-cli cp ./data local/backups/
 
 [openstor-sdk](https://github.com/openstor/openstor-sdk) 是一个基于 Apache-2.0 许可证的 Go 语言 S3 客户端，适用于 OpenStor 及其他 S3 兼容端点。它提供存储桶、对象、预签名 URL、生命周期、复制、通知以及 SSE 辅助功能。
 
+`openstor-sdk` 与 `openstor-kits` 是内部库：它们没有独立的发布标签、构建产物、镜像或发布流程，其 `main` 分支 CI 是发布门禁。应用（`openstor`、`openstor-cli` 与 `dashboard`）在各自 `go.mod` 中通过 Go 提交伪版本固定经过测试的库提交，并在发布证据与清单中记录经过测试的 SDK 与 kits 提交。SDK 模块路径继续为 `github.com/openstor/openstor-sdk/v8`。请使用应用发布固定的伪版本，而不是依赖独立的 SDK 发布：
+
 ```sh
-go get github.com/openstor/openstor-sdk/v8
+go get github.com/openstor/openstor-sdk/v8@<commit-pseudo-version>
 ```
+
+依赖固定版本与校验和须使用全新的空 `GOMODCACHE`，对照已提交的 `go.sum` 与模块代理进行验证；不得依赖本地热缓存、工作区检出或其他仓库。
 
 详见 [SDK README](https://github.com/openstor/openstor-sdk/blob/main/README.md) 与 [API 参考](https://github.com/openstor/openstor-sdk/blob/main/docs/API.md)。
 
 ### 现代 S3 客户端行为
 
-现代 S3 契约在本次兼容性审查所针对的 OpenStor CLI/Dashboard 与 OpenStor SDK v8
-功能提交中实现，详见 [S3 API 兼容性](/topics/zh-cn-s3-api-compatibility/)。这些
-是本次兼容性审查所针对的开发功能提交，未必已包含在当前公开发布版本或 Go 模块
-代理中；依赖这些 API 前请核对实际使用的发布版本或代理版本。
+现代 S3 契约在本次兼容性审查所针对的 OpenStor CLI、Dashboard 与 OpenStor SDK v8
+功能提交中实现，详见 [S3 API 兼容性](/topics/zh-cn-s3-api-compatibility/)。这些提交
+由应用以 Go 提交伪版本（pseudo-version）固定，而不是通过独立的 SDK 发布或标签分发。
+Go 模块代理只能提供已推送的提交；依赖这些 API 前，请核对实际使用的应用发布所固定的
+伪版本及其 `go.sum` 条目。
 
 在这些审查提交中，OpenStor CLI/Dashboard 与 SDK v8 支持默认
 CRC64NVME/FULL_OBJECT、十种校验和算法、流式 trailer 完整性、50 TB 逻辑上限 /

@@ -26,20 +26,25 @@ The browser product is the independent [OpenStor Dashboard](/topics/dashboard/) 
 
 [openstor-sdk](https://github.com/openstor/openstor-sdk) is an Apache-2.0 S3 client for Go, wired for OpenStor and other S3-compatible endpoints. It covers buckets, objects, presigned URLs, lifecycle, replication, notifications, and SSE helpers.
 
+`openstor-sdk` and `openstor-kits` are internal libraries: they have no independent release tags, artifacts, images, or release workflow, and CI on `main` is their release gate. The applications (`openstor`, `openstor-cli`, and `dashboard`) pin the tested library commits with Go commit pseudo-versions in `go.mod` and record the tested SDK and kits commits in their release evidence and manifests. The SDK module path remains `github.com/openstor/openstor-sdk/v8`. Consume the application release's pinned pseudo-version rather than expecting a standalone SDK release:
+
 ```sh
-go get github.com/openstor/openstor-sdk/v8
+go get github.com/openstor/openstor-sdk/v8@<commit-pseudo-version>
 ```
+
+Verify dependency pins and checksums from a fresh empty `GOMODCACHE` against the committed `go.sum` and module proxy; do not rely on a warm local cache, workspace checkout, or another repository.
 
 See the [SDK README](https://github.com/openstor/openstor-sdk/blob/main/README.md) and [API reference](https://github.com/openstor/openstor-sdk/blob/main/docs/API.md).
 
 ### Modern S3 client behavior
 
-The modern S3 contract is implemented at the reviewed OpenStor CLI/Dashboard and
+The modern S3 contract is implemented at the reviewed OpenStor CLI, Dashboard, and
 OpenStor SDK v8 feature commits described in
-[S3 API compatibility](/topics/s3-api-compatibility/). These are development
-feature commits reviewed for this compatibility contract; they are not
-necessarily present in current public releases or Go module proxies. Verify the
-release or proxy version you consume before relying on these APIs.
+[S3 API compatibility](/topics/s3-api-compatibility/). These commits are pinned by
+the applications as Go commit pseudo-versions, not published as independent SDK
+releases or tags. A Go module proxy can only serve a commit that has been pushed;
+verify the pseudo-version pinned by the application release you consume and its
+`go.sum` entries before relying on these APIs.
 
 - **Checksums and streaming integrity:** the server verifies header and trailer
   checksums over decoded bytes, adopts default CRC64NVME/FULL_OBJECT for new

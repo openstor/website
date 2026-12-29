@@ -204,8 +204,10 @@ Event hold 在固定 `GOVERNANCE`/`COMPLIANCE` 保留与 legal hold 之外提供
 
 - 默认 OpenStor CLI 客户端保持 `TrailingHeaders` 关闭；显式校验和选项需要单独
   构造启用校验和的 SDK 客户端。这是客户端策略，并非要求服务端关闭校验和。
-- **可用性说明：** 本页的现代 API 与限制仅存在于经审查的功能提交中，未必已包含
-  在当前公开发布版本或 Go 模块代理中。使用前请核对实际使用的发布版本或代理版本。
+- **可用性说明：** 本页的现代 API 与限制存在于经审查的功能提交中，由应用以 Go
+  提交伪版本固定。`openstor-sdk/v8` 与 `openstor-kits` 是没有独立发布标签或构建
+  产物的内部库；使用前请核对实际使用的应用发布所固定的伪版本及其 `go.sum` 条目。
+  Go 模块代理只能提供已推送的提交。
 - 在经审查的 OpenStor SDK v8 功能提交中，SDK 提供校验和、`GetPart`、分片
   VersionId（含新增初始化/中止结果 API）、event-hold 模型、条件复制/完成、以及
   批量删除逐项 ETag 选项。SDK 对象级上限为 50 TB，未知大小内存估算默认 5 TiB；

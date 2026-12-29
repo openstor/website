@@ -11,11 +11,11 @@ description = "标签构建工作流 release.yml 接收已有的时间戳标签�
    认证失败或传输故障不能作为标签不存在的依据。
 3. 按摘要（digest）拉取并运行 GHCR 镜像，执行现有的真实 S3 启动以及创建/上传/下载/删除探针。
    此运行时冒烟测试仅覆盖 Linux amd64；其他发布架构均为交叉编译产物，不声称已实际启动验证。
-4. 在 `release-manifest.json` 中记录源码提交哈希与镜像仓库摘要，将构建产物上传到稳定版草稿，并逐一重新下载比对每个产物。
+4. 在 `release-manifest.json` 中记录源码提交哈希、经过测试的 SDK 与 kits 提交以及镜像仓库摘要，将构建产物上传到稳定版草稿，并逐一重新下载比对每个产物。
    流程在此处停留在草稿状态。固定版本镜像此时可能已经公开；这并不构成 RC 预发布，也不保证私有分发。
 5. 在 `openstor/dashboard`、`openstor/openstor-cli` 与 `openstor/openstor` 为同一标签准备稳定草稿和不可变版本镜像，
    然后运行官方 `openstor/dashboard` `main` 分支上的 `triple-release-acceptance.yml`。
-   核查成功运行的结果、未发生变更的产物/程序/镜像标识、六个平台镜像清单、一致的 SDK pin、必需 profile、
+   核查成功运行的结果、未发生变更的产物/程序/镜像标识、六个平台镜像清单、一致的 SDK 伪版本 pin、记录的经过测试的 SDK 与 kits 提交、必需 profile、
    显式 OIDC/浏览器决定以及证明文件的 SHA-256。本地执行报告不能替代该官方运行记录。
 6. 按固定顺序 `dashboard -> openstor-cli -> openstor` 在 `main` 分支上手动运行 `publish-release.yml`，
    并传入已有的 `tag`、`acceptance_run_id` 和 `attestation_sha256`。
@@ -25,6 +25,10 @@ description = "标签构建工作流 release.yml 接收已有的时间戳标签�
    它会读取所有已发布版本的 API 分页、忽略草稿和预发布版本、比较有效的时间戳标签、校验当前标签提交及各镜像仓库摘要，
    并且仅在不存在更新的稳定版本时才推广记录的摘要。
    只有在镜像仓库别名验证通过后，才会更新 GitHub `latest` 标记。
+
+## 内部库依赖
+
+`openstor-sdk` 与 `openstor-kits` 是没有独立发布标签、构建产物、镜像或发布流程的内部库；其 `main` 分支 CI 是发布门禁。应用在 `go.mod` 中通过 Go 提交伪版本固定经过测试的提交，并在发布证据与清单中记录经过测试的 SDK 与 kits 提交。依赖固定版本与 `go.sum` 必须使用全新的空 `GOMODCACHE` 对照模块代理进行验证。应用发布继续使用不可变 `RELEASE.YYYY-MM-DDTHH-MM-SSZ` 时间戳标签，绝不使用 SemVer 产品版本；SDK 模块路径继续为 `github.com/openstor/openstor-sdk/v8`。
 
 ## 发布与稳定版推广共享同一临界区
 
