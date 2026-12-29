@@ -18,14 +18,19 @@ and stable promotion are separate operations:
    assets to a stable draft and download/compare every asset. Stop at the draft.
    Fixed-version images may already be public; this is not an RC or a guarantee
    of private distribution.
-5. Run official `openstor/openstor-cli` main `console-release-acceptance.yml` for the actual
-   packaged pair. Review the successful run, unchanged asset/program/image
-   identities, current packaged profiles, and attestation SHA-256. Local
-   execution reports cannot substitute for that official run.
-6. Manually run `publish-release.yml` on `main` with the existing `tag`,
-   `acceptance_run_id` and `attestation_sha256`. It checks the current bytes
-   against the accepted pair, requires the accepted OpenStor CLI partner to be public,
-   then publishes without rebuilding, replacing assets or moving GitHub latest.
+5. Prepare stable drafts and immutable version images for the same tag in
+   `openstor/dashboard`, `openstor/openstor-cli` and `openstor/openstor`, then
+   run official `openstor/dashboard` main `triple-release-acceptance.yml`.
+   Review the successful run, unchanged asset/program/image identities, all six
+   platform image manifests, identical SDK pins, required profiles, explicit
+   OIDC/browser decision, and attestation SHA-256. Local execution reports
+   cannot substitute for that official run.
+6. Manually run `publish-release.yml` on `main` in the fixed order
+   `dashboard -> openstor-cli -> openstor` with the existing `tag`,
+   `acceptance_run_id` and `attestation_sha256`. It checks that all three drafts
+   are unchanged, that earlier repositories in the order are published and later
+   ones remain drafts, then publishes without rebuilding, replacing assets or
+   moving GitHub latest.
 7. Separately run `Stable release promotion`, under a repository-wide concurrency group.
    It reads all published-release API pages, ignores drafts/prereleases, compares
    valid timestamp tags, checks the current tag commit and each registry digest,
@@ -93,6 +98,6 @@ The manifest is an identity record, not a signature. The official acceptance
 JSON and its independently reviewed hash bind the runtime evidence to the
 accepted bytes; they are not a new Cosign/Sigstore signature or a guarantee for
 every cross-compiled platform. Review the
-[packaged-pair gate](https://github.com/openstor/openstor-cli/blob/main/docs/console-release-acceptance.md)
+[triple draft gate](https://github.com/openstor/dashboard/blob/main/docs/releasing.md)
 and the [release guide](/topics/releasing/) for access requirements and manual inputs.
 No registry or release mutations are performed by the PR regression tests.

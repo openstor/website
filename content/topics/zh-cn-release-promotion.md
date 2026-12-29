@@ -13,11 +13,13 @@ description = "标签构建工作流 release.yml 接收已有的时间戳标签�
    此运行时冒烟测试仅覆盖 Linux amd64；其他发布架构均为交叉编译产物，不声称已实际启动验证。
 4. 在 `release-manifest.json` 中记录源码提交哈希与镜像仓库摘要，将构建产物上传到稳定版草稿，并逐一重新下载比对每个产物。
    流程在此处停留在草稿状态。固定版本镜像此时可能已经公开；这并不构成 RC 预发布，也不保证私有分发。
-5. 针对实际打包配对的版本，运行官方 `openstor/openstor-cli` `main` 分支上的 `console-release-acceptance.yml`。
-   核查成功运行的结果、未发生变更的产物/程序/镜像标识、当前打包配置以及证明文件的 SHA-256。
-   本地执行报告不能替代该官方运行记录。
-6. 在 `main` 分支上手动运行 `publish-release.yml`，并传入已有的 `tag`、`acceptance_run_id` 和 `attestation_sha256`。
-   该工作流会校验当前字节内容与已验收配对版本是否一致，要求对应的已验收 OpenStor CLI 配套版本已公开发布，
+5. 在 `openstor/dashboard`、`openstor/openstor-cli` 与 `openstor/openstor` 为同一标签准备稳定草稿和不可变版本镜像，
+   然后运行官方 `openstor/dashboard` `main` 分支上的 `triple-release-acceptance.yml`。
+   核查成功运行的结果、未发生变更的产物/程序/镜像标识、六个平台镜像清单、一致的 SDK pin、必需 profile、
+   显式 OIDC/浏览器决定以及证明文件的 SHA-256。本地执行报告不能替代该官方运行记录。
+6. 按固定顺序 `dashboard -> openstor-cli -> openstor` 在 `main` 分支上手动运行 `publish-release.yml`，
+   并传入已有的 `tag`、`acceptance_run_id` 和 `attestation_sha256`。
+   该工作流会校验三个草稿均未变化、顺序中较早仓库已发布且较晚仓库仍为草稿，
    随后直接发布，不重新构建、不替换产物，也不移动 GitHub `latest` 标记。
 7. 在仓库级并发组下单独运行 `Stable release promotion`（稳定版推广）。
    它会读取所有已发布版本的 API 分页、忽略草稿和预发布版本、比较有效的时间戳标签、校验当前标签提交及各镜像仓库摘要，
@@ -63,5 +65,5 @@ GitHub 与多个镜像仓库之间不提供跨服务的原子事务。
 缺少清单的遗留发布版本会被拒绝，而不会被静默接纳。历史上的非时间戳标签不参与时间戳版本顺序比较。
 清单仅是身份记录，而非加密签名。官方验收 JSON 及其经过独立审查的哈希值将运行时证据与已验收字节绑定在一起；
 它们不是新的 Cosign/Sigstore 签名，也不对每一个交叉编译平台提供保证。
-有关访问权限要求和手动输入参数，请参阅[打包配对门禁文档](https://github.com/openstor/openstor-cli/blob/main/docs/console-release-acceptance.md)与[发布指南](/topics/zh-cn-releasing/)。
+有关访问权限要求和手动输入参数，请参阅[三方草稿门禁文档](https://github.com/openstor/dashboard/blob/main/docs/releasing.md)与[发布指南](/topics/zh-cn-releasing/)。
 PR 回归测试不会对镜像仓库或发布版本执行任何修改操作。

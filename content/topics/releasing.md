@@ -22,11 +22,13 @@ Require successful main `go.yml`, `codeql.yml`, and release checks on the exact 
 3. Refuses existing versioned image tags, pushes fixed-version Linux amd64/arm64 images without changing `latest`, and verifies the GHCR digest with a real startup/S3 probe.
 4. Records source commit and registry digests in `release-manifest.json`, regenerates checksums to cover binaries and manifest, uploads the draft assets, downloads them again, and compares bytes. The result remains a draft until explicit publication.
 
-## 3. Packaged acceptance and publication
+## 3. Triple draft acceptance and ordered publication
 
-Run the official openstor/openstor-cli `console-release-acceptance.yml` from `main` for the actual prepared CLI and server tags. Review its successful run, exact assets/programs/images, current profiles, and acceptance SHA-256. Local candidate reports do not unlock publication.
+Prepare stable drafts and immutable version images for the same timestamp tag in all three repositories: `openstor/dashboard` (`dashboard`, `ghcr.io/openstor/dashboard`), `openstor/openstor-cli` (`openstor-cli`, `ghcr.io/openstor/openstor-cli`), and `openstor/openstor` (`openstor`, `ghcr.io/openstor/openstor`).
 
-Then manually run `publish-release.yml` on `main` for OpenStor with `tag`, `acceptance_run_id`, and `attestation_sha256`. `release-stage.py publish` verifies unchanged accepted bytes and image identities, requires the accepted CLI partner to be public, and never rebuilds or replaces assets or updates GitHub latest. Publication across GitHub and registries is not atomic; inspect outputs before announcing.
+After all three drafts exist, run the official `openstor/dashboard` main workflow `triple-release-acceptance.yml` with the shared tag. Review its successful run, exact draft assets, packaged program bytes, source commits, all six platform image manifests (`linux/amd64` and `linux/arm64` for each repository), identical SDK pins across the three binaries, required profiles, explicit OIDC/browser decision, and acceptance SHA-256. Local candidate reports do not unlock publication.
+
+Then manually run `publish-release.yml` on `main` in the fixed order `dashboard -> openstor-cli -> openstor`, supplying `tag`, `acceptance_run_id`, and `attestation_sha256` and configuring the cross-repository `RELEASE_ACCEPTANCE_TOKEN`. `release-stage.py publish` verifies that all three drafts are unchanged, that earlier repositories in the order are already published and later ones are still drafts, and that packaged binary hashes and image identities match acceptance. It never rebuilds or replaces assets or updates GitHub latest. Publication across GitHub and registries is not atomic; inspect outputs before announcing.
 
 ## 4. Stable promotion
 
@@ -42,7 +44,7 @@ docker pull "ghcr.io/openstor/openstor:$TAG"
 docker run --rm "ghcr.io/openstor/openstor:$TAG" --version
 ```
 
-The image `--version` needs no credentials. For startup and S3 checks, configure `OPENSTOR_ROOT_USER` and `OPENSTOR_ROOT_PASSWORD`; see [container credentials](https://github.com/openstor/openstor/blob/main/README_DOCKER_SECURITY.md). The CLI packaged acceptance and publication details live in [openstor-cli packaged acceptance](https://github.com/openstor/openstor-cli/blob/main/docs/console-release-acceptance.md).
+The image `--version` needs no credentials. For startup and S3 checks, configure `OPENSTOR_ROOT_USER` and `OPENSTOR_ROOT_PASSWORD`; see [container credentials](https://github.com/openstor/openstor/blob/main/README_DOCKER_SECURITY.md). Triple acceptance and publication details live in [dashboard release process](https://github.com/openstor/dashboard/blob/main/docs/releasing.md).
 
 ## Retries and boundaries
 
