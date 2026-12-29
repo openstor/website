@@ -17,7 +17,7 @@ description = "Calling AssumeRoleWithWebIdentity does not require the use of Ope
 - [Sample Response](#sample-response)
 - [Using WebIdentity API](#using-webidentity-api)
 - [Authorization Flow](#authorization-flow)
-- [Browser access with OpenStor CLI OIDC](#browser-access-with-openstor-cli-oidc)
+- [Browser access with OpenStor Dashboard OIDC](#browser-access-with-openstor-dashboard-oidc)
 - [Explore Further](#explore-further)
 
 ## Introduction
@@ -144,9 +144,9 @@ $ go run web-identity.go -cid 204367807228-ok7601k6gj1pgge7m09h7d79co8p35xx.apps
 - Once obtained the JWT id_token is further sent to STS endpoint i.e OpenStor to retrieve temporary credentials.
 - Temporary credentials are displayed on the browser upon successful retrieval.
 
-## Browser access with OpenStor CLI OIDC
+## Browser access with OpenStor Dashboard OIDC
 
-The server does not provide an embedded OpenID login page. Browser access uses the standalone [OpenStor Console](https://github.com/openstor/openstor-cli/blob/main/docs/console.md) from source or a release containing `--auth-mode oidc`. The administrator configures OpenStor CLI's fixed issuer/client ID, browser HTTPS origin and callback, and actual S3/Admin HTTPS URLs with independent CA trust. Register OpenStor CLI's callback with the IdP and validate its profile against the selected OpenStor CLI version. Each browser session uses that user's STS credentials and server policy, without a shared administrator identity. The server no longer exposes an embedded web console; older releases do not acquire OIDC browser login automatically.
+The server does not provide an embedded OpenID login page or embedded web UI. Browser access uses the standalone [OpenStor Dashboard](/topics/dashboard/) from the [openstor/dashboard](https://github.com/openstor/dashboard) repository (`dashboard` binary, `ghcr.io/openstor/dashboard` image) with `--auth-mode oidc`. The administrator configures the dashboard's fixed HTTPS issuer/client ID, `--public-url` browser HTTPS origin and `<public-url>/api/oidc/callback` callback, browser TLS certificate/key, and actual S3/Admin HTTPS URLs with independent CA trust. Register the dashboard callback with the IdP. Each browser session uses that user's STS credentials and server policy, without a shared administrator identity. The dashboard does not read CLI aliases or CLI configuration, and OIDC IAM management remains read-only.
 
 The server's STS endpoint still needs OpenID configuration. Use an OpenStor CLI alias authorized for administration, with its separate `--admin-url` if the server uses `--admin-address`, then restart OpenStor after applying the configuration:
 
@@ -164,7 +164,7 @@ Sample URLs for Keycloak are
 
 JWT token returned by the Identity Provider should include a custom claim for the policy, this is required to create a STS user in OpenStor. The name of the custom claim could be either `policy` or `<NAMESPACE_PREFIX>policy`.  If there is no namespace then `claim_prefix` can be ignored. For example if the custom claim name is `https://min.io/policy` then, `claim_prefix` should be set as `https://min.io/`.
 
-The earlier sample application and STS API flow remain separate from OpenStor CLI's browser login. Do not use the sample application's callback URL as OpenStor CLI's callback or assume its HTTP IdP example meets OpenStor CLI's HTTPS requirements.
+The earlier sample application and STS API flow remain separate from OpenStor Dashboard's browser login. Do not use the sample application's callback URL as the dashboard callback or assume its HTTP IdP example meets the Dashboard's HTTPS requirements.
 
 ## Explore Further
 - [OpenStor Admin Complete Guide](https://github.com/openstor/openstor-cli/blob/main/docs/administration.md)

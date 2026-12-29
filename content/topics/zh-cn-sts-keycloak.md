@@ -125,9 +125,9 @@ $ go run docs/sts/web-identity.go -cid account -csec 072e7f00-4289-469c-9ab2-bbe
 
 现在即可使用这些凭据执行 OpenStor API 操作。
 
-### 使用 OpenStor CLI OIDC 进行浏览器访问
+### 使用 OpenStor Dashboard OIDC 进行浏览器访问
 
-OpenStor 不再提供内置的 OpenID 登录页面。请使用从源码构建或包含 `--auth-mode oidc` 的发行版中的独立 [OpenStor Console](https://github.com/openstor/openstor-cli/blob/main/docs/console.md)。管理员需配置固定颁发者（issuer）/客户端 ID、浏览器 HTTPS 源（origin）与回调地址，以及具有独立 CA 信任的实际 S3/Admin HTTPS URL。请将 OpenStor CLI 的回调地址注册到 Keycloak 中，并确认其发现文档/令牌配置档案（profile）与所选 OpenStor CLI 版本匹配。每位浏览器用户均使用各自的服务端颁发 STS 凭据与权限；共享管理员别名不属于独立用户登录。上述 STS API 示例仍然可用。服务端不再暴露内置 Web 控制台；较旧的 OpenStor CLI 发行版不会自动获得这些源码特性。
+服务端不提供内置 OpenID 登录页面或内置 Web UI。请使用位于 [openstor/dashboard](https://github.com/openstor/dashboard) 仓库中的独立 [OpenStor Dashboard](/topics/zh-cn-dashboard/)（`dashboard` 二进制、`ghcr.io/openstor/dashboard` 镜像），并启用 `--auth-mode oidc`。管理员需配置 Dashboard 的固定 HTTPS 颁发者（issuer）/客户端 ID、`--public-url` 浏览器 HTTPS 源与 `<public-url>/api/oidc/callback` 回调地址、浏览器 TLS 证书/私钥，以及具有独立 CA 信任的实际 S3/Admin HTTPS URL。请将 Dashboard 的回调地址注册到 Keycloak 中。每位浏览器用户均使用各自的服务端颁发 STS 凭据与权限；共享管理员别名不属于独立用户登录。Dashboard 不读取 CLI 别名或 CLI 配置，且 OIDC IAM 管理保持只读。上述 STS API 示例仍然可用。
 
 ## 进一步探索
 

@@ -1,10 +1,11 @@
 +++
 title = "使用 Docker 从检出的源码构建"
-description = "docker build -t openstor-local . 会直接从当前目录编译服务器（包含本地修改）。独立的 OpenStor Console 需单独构建和运行。该构建不会克隆仓库或检出远程 main 分支。"
+description = "docker build -t openstor-local . 会直接从当前目录编译服务器（包含本地修改）。独立的 OpenStor Dashboard 需从自己的仓库与镜像单独构建和运行。该构建不会克隆仓库或检出远程 main 分支。"
 +++
 
 `docker build -t openstor-local .` 会直接从当前目录编译服务器，并包含本地修改。
-独立的 OpenStor Console 需单独构建和运行。该构建不会克隆仓库或检出远程
+服务端镜像不内置 Web UI。独立的 [OpenStor Dashboard](/topics/zh-cn-dashboard/) 需从独立的
+[openstor/dashboard](https://github.com/openstor/dashboard) 仓库与 `ghcr.io/openstor/dashboard` 镜像单独构建和运行。该构建不会克隆仓库或检出远程
 `main` 分支，且 Git 元数据会被排除在构建上下文之外。
 
 如需对干净且可标识提交的检出源码进行构建：

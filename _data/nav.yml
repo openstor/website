@@ -49,6 +49,8 @@ sections:
         zh: zh-cn-tls
       - en: cli-sdk
         zh: zh-cn-cli-sdk
+      - en: dashboard
+        zh: zh-cn-dashboard
 
   - id: deploy
     title_en: Deploy

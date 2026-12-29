@@ -1,13 +1,13 @@
 +++
 title = "CLI and SDK"
-description = "Use openstor-cli, the OpenStor Console, the OpenStor Go SDK, or any S3-compatible client with OpenStor."
+description = "Use openstor-cli, the standalone OpenStor Dashboard, the OpenStor Go SDK, or any S3-compatible client with OpenStor."
 +++
 
-OpenStor is an S3-compatible server, so any S3 client that supports AWS SigV4 can connect to it. The project also maintains a CLI with a local browser console and a Go SDK.
+OpenStor is an S3-compatible server, so any S3 client that supports AWS SigV4 can connect to it. The project also maintains a pure command-line CLI, a standalone browser dashboard, and a Go SDK.
 
-## OpenStor CLI and Console
+## OpenStor CLI
 
-[openstor-cli](https://github.com/openstor/openstor-cli) is an Apache-2.0 command-line cockpit for buckets, objects, versioning, lifecycle, IAM, replication, notifications, and local browser console access.
+[openstor-cli](https://github.com/openstor/openstor-cli) is an Apache-2.0 command-line tool for buckets, objects, versioning, lifecycle, IAM, replication, and notifications. CLI releases ship `openstor-cli` only; they no longer contain a console or dashboard binary, image, or local alias mode.
 
 ```sh
 openstor-cli alias set local http://127.0.0.1:9000 openstor "$OPENSTOR_ROOT_PASSWORD"
@@ -16,7 +16,11 @@ openstor-cli mb local/backups
 openstor-cli cp ./data local/backups/
 ```
 
-The browser console is the separate `openstor-console` binary in the same repository; the server does not embed a web UI. See the [OpenStor CLI README](https://github.com/openstor/openstor-cli/blob/main/README.md) and its [console guide](https://github.com/openstor/openstor-cli/blob/main/docs/console.md).
+See the [OpenStor CLI README](https://github.com/openstor/openstor-cli/blob/main/README.md) for terminal client configuration.
+
+## OpenStor Dashboard
+
+The browser product is the independent [OpenStor Dashboard](/topics/dashboard/) in the [openstor/dashboard](https://github.com/openstor/dashboard) repository, distributed as the `dashboard` binary and `ghcr.io/openstor/dashboard` image. It runs as a standalone HTTPS service with exactly two authentication profiles: native IAM users or OIDC/STS users. It does not read CLI aliases, CLI configuration files, or `OPENSTOR_CLI_*` variables; dashboard-owned environment variables use `OPENSTOR_DASHBOARD_*`. The OpenStor server has no embedded web UI, and the CLI no longer ships the dashboard.
 
 ## OpenStor Go SDK
 
@@ -30,7 +34,7 @@ See the [SDK README](https://github.com/openstor/openstor-sdk/blob/main/README.m
 
 ### Modern S3 client behavior
 
-The modern S3 contract is implemented at the reviewed OpenStor CLI/Console and
+The modern S3 contract is implemented at the reviewed OpenStor CLI/Dashboard and
 OpenStor SDK v8 feature commits described in
 [S3 API compatibility](/topics/s3-api-compatibility/). These are development
 feature commits reviewed for this compatibility contract; they are not
@@ -47,7 +51,7 @@ release or proxy version you consume before relying on these APIs.
 - **Limits:** CLI clients use the exact decimal 50 TB logical object ceiling
   (`50_000_000_000_000`), 5 TiB single-PUT limit, 5 GiB part limit, 10,000 parts,
   and 5 MiB minimum part size through SDK `UploadLimits`. The SDK keeps a 5 TiB
-  unknown-size memory-estimation default. Console limits remain independent:
+  unknown-size memory-estimation default. Dashboard limits remain independent:
   the browser upload defaults to **1 GiB**, is configurable up to **5 GiB**, uses
   bounded 16 MiB parts; the storage client upload ceiling is **5 GiB** and the
   rename/copy ceiling is **5 GiB**. Use a multipart S3 client for larger data.
@@ -60,9 +64,9 @@ release or proxy version you consume before relying on these APIs.
 - **Event hold and retention:** CLI `cp`, `mirror`, and `retention set` accept
   `--event-hold` and `--event-hold-duration` (days or years with server-matching
   validation); `retention info`/`stat` display effective event-hold state and
-  bucket defaults. Console maps Object Lock/event-hold, conditional-delete, and
+  bucket defaults. Dashboard maps Object Lock/event-hold, conditional-delete, and
   checksum failures to safe typed user-readable errors and does not expose raw
-  upstream details. Console has no dedicated Object Lock, replication, or ILM
+  upstream details. Dashboard has no dedicated Object Lock, replication, or ILM
   management page; use the CLI or S3 APIs.
 - **32-bit clients:** server releases target 64-bit platforms. SDK
   `GetObjectAttributes` detects values exceeding platform `int` and returns an

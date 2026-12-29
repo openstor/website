@@ -5,8 +5,9 @@ description = "OpenStor S3 兼容性：校验和算法与类型、流式完整�
 
 OpenStor 实现了带明确能力响应头且故障关闭的 S3 兼容 API。S3 兼容并不意味着
 AWS S3 的所有功能都已实现。本页说明服务端现代 S3 协议行为；存储与拓扑限制见
-[服务限制](/topics/zh-cn-openstor-limits/)，客户端与控制台说明见
-[CLI 与 SDK](/topics/zh-cn-cli-sdk/)。
+[服务限制](/topics/zh-cn-openstor-limits/)，客户端说明见
+[CLI 与 SDK](/topics/zh-cn-cli-sdk/)；独立 [OpenStor Dashboard](/topics/zh-cn-dashboard/)
+有自己的限制与仅 HTTPS 登录契约。
 
 ## 对象与请求上限
 
@@ -25,10 +26,10 @@ CompleteMultipartUpload 与配额统计使用逻辑明文大小，而不是压�
 大小。因此 50 TB 对象必须使用分片上传，不能通过单个 HTTP 请求完成；稀疏或
 算术边界测试不代表已经执行物理 50 TB 传输。
 
-这些是服务端限制。独立的 OpenStor Console 有自己的限制：浏览器上传默认
+这些是服务端限制。独立的 [OpenStor Dashboard](/topics/zh-cn-dashboard/) 有自己的限制：浏览器上传默认
 **1 GiB**，可配置至 **5 GiB**；存储客户端上传路径上限为 **5 GiB**，
 重命名/复制路径硬上限为 **5 GiB**（使用有界分片）。服务端提高上限不会改变
-Console 限制；更大传输请使用支持分片上传的 S3 客户端。
+Dashboard 限制；更大传输请使用支持分片上传的 S3 客户端。
 
 ## 校验和与流式完整性
 
@@ -199,7 +200,7 @@ Event hold 在固定 `GOVERNANCE`/`COMPLIANCE` 保留与 legal hold 之外提供
 - **不支持 SSE-C 后台复制**（服务端不持有客户密钥）；支持 SSE-S3/本地加密。
   详见[存储桶复制](/topics/zh-cn-bucket-replication/)。
 
-## CLI、SDK 与控制台指南
+## CLI、SDK 与 Dashboard 指南
 
 - 默认 OpenStor CLI 客户端保持 `TrailingHeaders` 关闭；显式校验和选项需要单独
   构造启用校验和的 SDK 客户端。这是客户端策略，并非要求服务端关闭校验和。
@@ -212,9 +213,9 @@ Event hold 在固定 `GOVERNANCE`/`COMPLIANCE` 保留与 legal hold 之外提供
   `int` 范围时返回明确错误；服务端发布仅面向 64 位平台。
 - CLI `cp`、`mirror` 与 `retention set` 支持 `--event-hold` 与
   `--event-hold-duration`；`retention info`/`stat` 显示有效 event-hold 状态。
-  CLI 与 Console 为 event hold、条件删除和校验和失败返回类型化的用户可读错误。
-- Console 保持独立的 1 GiB 默认/5 GiB 可配置浏览器上传上限、有界 16 MiB 分片、
-  5 GiB 存储客户端上限和 5 GiB 重命名上限。Console 不提供 Object Lock、复制或
+  CLI 与 Dashboard 为 event hold、条件删除和校验和失败返回类型化的用户可读错误。
+- Dashboard 保持独立的 1 GiB 默认/5 GiB 可配置浏览器上传上限、有界 16 MiB 分片、
+  5 GiB 存储客户端上限和 5 GiB 重命名上限。Dashboard 不提供 Object Lock、复制或
   ILM 管理页面；请使用 CLI 或 S3 API。
 
 ## 被排除或未实现的 AWS 接口

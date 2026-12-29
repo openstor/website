@@ -13,7 +13,7 @@ IAM 用户可以通过策略获得管理权限。管理操作使用 `admin:` 命
 openstor-cli alias set myopenstor http://localhost:9000 "$OPENSTOR_ROOT_USER" "$OPENSTOR_ROOT_PASSWORD" --api S3v4 --path on
 ```
 
-如果服务端通过 `--admin-address` 在 9001 端口配置了独立的管理（Admin）监听器，请在此别名命令及下文的 `admin1` 别名命令中添加 `--admin-url http://localhost:9001`（使用实际部署地址）。管理 URL 为根 URL，不包含 `/openstor/` 或 `/openstor/admin/v3`。需要时请分别配置 S3/Admin 的 CA 信任。这是一个管理端点；浏览器访问请使用独立的 [OpenStor Console](https://github.com/openstor/openstor-cli/blob/main/docs/console.md)。OpenStor CLI 使用 OpenStor 的 `/openstor/admin/v3` API。
+如果服务端通过 `--admin-address` 在 9001 端口配置了独立的管理（Admin）监听器，请在此别名命令及下文的 `admin1` 别名命令中添加 `--admin-url http://localhost:9001`（使用实际部署地址）。管理 URL 为根 URL，不包含 `/openstor/` 或 `/openstor/admin/v3`。需要时请分别配置 S3/Admin 的 CA 信任。管理监听器使用 `--admin-address` 与可选的 `--admin-certs-dir`；这是一个管理端点，不是浏览器界面。服务端不内置 Web UI。浏览器访问请使用位于 [openstor/dashboard](https://github.com/openstor/dashboard) 仓库中的独立 [OpenStor Dashboard](/topics/zh-cn-dashboard/)。OpenStor CLI 使用 OpenStor 的 `/openstor/admin/v3` API。
 
 ## 创建管理策略和用户
 

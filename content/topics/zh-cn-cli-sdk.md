@@ -1,13 +1,13 @@
 +++
 title = "CLI 与 SDK"
-description = "使用 openstor-cli、OpenStor 控制台、OpenStor Go SDK 或任意 S3 兼容客户端连接 OpenStor。"
+description = "使用 openstor-cli、独立 OpenStor Dashboard、OpenStor Go SDK 或任意 S3 兼容客户端连接 OpenStor。"
 +++
 
-OpenStor 是 S3 兼容的对象存储服务端，因此任何支持 AWS SigV4 的 S3 客户端都可以与其连接。该项目同时维护了带有本地浏览器控制台的命令行工具（CLI）以及 Go SDK。
+OpenStor 是 S3 兼容的对象存储服务端，因此任何支持 AWS SigV4 的 S3 客户端都可以与其连接。该项目同时维护纯命令行工具（CLI）、独立浏览器 Dashboard 以及 Go SDK。
 
-## OpenStor CLI 与控制台
+## OpenStor CLI
 
-[openstor-cli](https://github.com/openstor/openstor-cli) 是一个基于 Apache-2.0 许可证的命令行管理工具，涵盖存储桶、对象、版本控制、生命周期、IAM、复制、通知以及本地浏览器控制台访问。
+[openstor-cli](https://github.com/openstor/openstor-cli) 是一个基于 Apache-2.0 许可证的命令行工具，涵盖存储桶、对象、版本控制、生命周期、IAM、复制与通知。CLI 发行版仅包含 `openstor-cli`，不再附带 console/dashboard 二进制、镜像或本地别名模式。
 
 ```sh
 openstor-cli alias set local http://127.0.0.1:9000 openstor "$OPENSTOR_ROOT_PASSWORD"
@@ -16,7 +16,11 @@ openstor-cli mb local/backups
 openstor-cli cp ./data local/backups/
 ```
 
-浏览器控制台是同一仓库中独立的 `openstor-console` 二进制文件；服务端本身不内置 Web UI。详见 [OpenStor CLI README](https://github.com/openstor/openstor-cli/blob/main/README.md) 及其[控制台指南](https://github.com/openstor/openstor-cli/blob/main/docs/console.md)。
+终端客户端配置见 [OpenStor CLI README](https://github.com/openstor/openstor-cli/blob/main/README.md)。
+
+## OpenStor Dashboard
+
+浏览器产品是位于 [openstor/dashboard](https://github.com/openstor/dashboard) 仓库中的独立 [OpenStor Dashboard](/topics/zh-cn-dashboard/)，以 `dashboard` 二进制与 `ghcr.io/openstor/dashboard` 镜像分发。它作为独立 HTTPS 服务运行，仅支持两种认证配置档案：原生 IAM 用户或 OIDC/STS 用户。它不读取 CLI 别名、CLI 配置文件或 `OPENSTOR_CLI_*` 变量；Dashboard 自有环境变量使用 `OPENSTOR_DASHBOARD_*`。OpenStor 服务端不内置 Web UI，CLI 也不再附带 Dashboard。
 
 ## OpenStor Go SDK
 
@@ -30,19 +34,19 @@ go get github.com/openstor/openstor-sdk/v8
 
 ### 现代 S3 客户端行为
 
-现代 S3 契约在本次兼容性审查所针对的 OpenStor CLI/Console 与 OpenStor SDK v8
+现代 S3 契约在本次兼容性审查所针对的 OpenStor CLI/Dashboard 与 OpenStor SDK v8
 功能提交中实现，详见 [S3 API 兼容性](/topics/zh-cn-s3-api-compatibility/)。这些
 是本次兼容性审查所针对的开发功能提交，未必已包含在当前公开发布版本或 Go 模块
 代理中；依赖这些 API 前请核对实际使用的发布版本或代理版本。
 
-在这些审查提交中，OpenStor CLI/Console 与 SDK v8 支持默认
+在这些审查提交中，OpenStor CLI/Dashboard 与 SDK v8 支持默认
 CRC64NVME/FULL_OBJECT、十种校验和算法、流式 trailer 完整性、50 TB 逻辑上限 /
 5 TiB 单次 PUT / 5 GiB 分片 / 10,000 分片、分片 VersionId、`GetPart`、
 `GetObjectAttributes`、条件复制/完成、批量删除逐项 ETag 与 event hold。普通 CLI
 客户端保持 `TrailingHeaders` 关闭；显式校验和选项需要单独构造启用校验和的客户端，
 且关闭校验和仅用于诊断而非必需配置。CLI `cp`、`mirror`、`retention set` 支持
 `--event-hold` 与 `--event-hold-duration`，`retention info`/`stat` 显示有效状态；
-Console 返回类型化的用户可读错误，且不提供 Object Lock/复制/ILM 管理页面。Console
+Dashboard 返回类型化的用户可读错误，且不提供 Object Lock/复制/ILM 管理页面。Dashboard
 限制独立：浏览器上传默认 1 GiB、可配置至 5 GiB（16 MiB 有界分片），存储客户端上限
 5 GiB，重命名/复制硬上限 5 GiB。32 位 SDK 在 `GetObjectAttributes` 溢出平台 `int`
 时返回明确错误；服务端发布仅面向 64 位平台。

@@ -13,6 +13,8 @@ description = "本文介绍如何在 Linux 和 Windows 上为 OpenStor 服务配
 
 如果你已经有私钥和公钥证书，你需要将它们拷贝到OpenStor的config/`certs`文件夹,分别取名为`private.key` 和 `public.crt`。
 
+可使用 `--certs-dir` 指定自定义证书目录。当服务端通过 `--admin-address` 为 Admin API 启用独立监听器时，可用 `--admin-certs-dir` 为该监听器提供独立证书目录；该参数要求同时设置 `--admin-address`，目录中必须包含 `public.crt` 与 `private.key`（如果与 `--certs-dir` 指向同一目录，Admin 监听器会复用 S3 TLS 密钥对）。
+
 如果这个证书是被证书机构签发的，`public.crt`应该是服务器的证书，任何中间体的证书以及CA的根证书的级联。
 
 ## 3. 生成证书

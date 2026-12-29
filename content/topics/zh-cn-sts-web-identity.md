@@ -17,7 +17,7 @@ description = "调用 AssumeRoleWithWebIdentity 无需使用 OpenStor 默认凭�
 - [示例响应](#sample-response)
 - [使用 WebIdentity API](#using-webidentity-api)
 - [授权流程](#authorization-flow)
-- [使用 OpenStor CLI OIDC 进行浏览器访问](#browser-access-with-openstor-cli-oidc)
+- [使用 OpenStor Dashboard OIDC 进行浏览器访问](#browser-access-with-openstor-dashboard-oidc)
 - [进一步探索](#explore-further)
 
 ## 简介 {#introduction}
@@ -157,9 +157,9 @@ $ go run web-identity.go -cid 204367807228-ok7601k6gj1pgge7m09h7d79co8p35xx.apps
 - 获取后，将 JWT `id_token` 发送至 STS 端点（即 OpenStor）以换取临时凭据。
 - 成功获取后，临时凭据将显示在浏览器中。
 
-## 使用 OpenStor CLI OIDC 进行浏览器访问 {#browser-access-with-openstor-cli-oidc}
+## 使用 OpenStor Dashboard OIDC 进行浏览器访问 {#browser-access-with-openstor-dashboard-oidc}
 
-服务端不提供内置的 OpenID 登录页面。浏览器访问需使用从源码构建或包含 `--auth-mode oidc` 的发行版中的独立 [OpenStor Console](https://github.com/openstor/openstor-cli/blob/main/docs/console.md)。管理员需要配置 OpenStor CLI 的固定颁发者（issuer）/客户端 ID、浏览器 HTTPS 源（origin）与回调地址，以及具备独立 CA 信任的实际 S3/Admin HTTPS URL。请将 OpenStor CLI 的回调地址注册到 IdP 中，并针对所选的 OpenStor CLI 版本验证其配置档案（profile）。每个浏览器会话均使用对应用户自身的 STS 凭据和服务端策略，不共用共享管理员身份。服务端不再暴露内置 Web 控制台；旧发行版不会自动获得 OIDC 浏览器登录能力。
+服务端不提供内置的 OpenID 登录页面或内置 Web UI。浏览器访问使用位于 [openstor/dashboard](https://github.com/openstor/dashboard) 仓库中的独立 [OpenStor Dashboard](/topics/zh-cn-dashboard/)（`dashboard` 二进制、`ghcr.io/openstor/dashboard` 镜像），并启用 `--auth-mode oidc`。管理员需配置 Dashboard 的固定 HTTPS 颁发者（issuer）/客户端 ID、`--public-url` 浏览器 HTTPS 源与 `<public-url>/api/oidc/callback` 回调地址、浏览器 TLS 证书/私钥，以及具备独立 CA 信任的实际 S3/Admin HTTPS URL。请将 Dashboard 的回调地址注册到 IdP 中。每个浏览器会话均使用对应用户自身的 STS 凭据和服务端策略，不共用共享管理员身份。Dashboard 不读取 CLI 别名或 CLI 配置，且 OIDC IAM 管理保持只读。
 
 服务端的 STS 端点仍然需要 OpenID 配置。请使用具备管理授权的 OpenStor CLI 别名（如果服务端启用了 `--admin-address`，则使用其独立的 `--admin-url`）进行配置，并在应用配置后重启 OpenStor：
 
@@ -177,7 +177,7 @@ Keycloak 的示例 URL 如下：
 
 身份提供商返回的 JWT 令牌必须包含用于策略的自定义声明（claim），这是在 OpenStor 中创建 STS 用户所必需的。该自定义声明（claim）的名称可以是 `policy` 或 `<NAMESPACE_PREFIX>policy`。如果没有命名空间前缀，则可以忽略 `claim_prefix`。例如，如果自定义声明（claim）名称为 `https://min.io/policy`，则应将 `claim_prefix` 设置为 `https://min.io/`。
 
-前文介绍的示例应用与 STS API 流程与 OpenStor CLI 的浏览器登录相互独立。切勿将示例应用的回调 URL 用作 OpenStor CLI 的回调地址，也不要假定其 HTTP IdP 示例满足 OpenStor CLI 的 HTTPS 要求。
+前文介绍的示例应用与 STS API 流程与 OpenStor Dashboard 的浏览器登录相互独立。切勿将示例应用的回调 URL 用作 Dashboard 的回调地址，也不要假定其 HTTP IdP 示例满足 Dashboard 的 HTTPS 要求。
 
 ## 进一步探索 {#explore-further}
 

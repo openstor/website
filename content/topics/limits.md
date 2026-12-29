@@ -75,17 +75,20 @@ matrix, streaming behavior, multipart VersionId, GetPart, and conditional
 operations. Disabling client checksums is **diagnostic only** and is never
 required configuration.
 
-### Console limits are separate
+### Dashboard limits are separate
 
-Browser uploads are handled by the standalone [OpenStor Console](https://github.com/openstor/openstor-cli/blob/main/docs/console.md#upload-semantics),
-which has independent limits and multipart transfer implementation. The
-Console browser upload defaults to **1 GiB**, is configurable up to **5 GiB**,
-and uses bounded 16 MiB parts. Its storage-client upload path has a **5 GiB**
-ceiling and its **rename**/copy path has a **5 GiB** hard ceiling. These limits
-also depend on the selected OpenStor CLI version, browser, proxy and backend
-configuration; the server's 50 TB/5 TiB S3 ceilings are not browser-upload
-guarantees. Use a multipart-capable S3 client for transfers beyond the
-Console's configured limit.
+Browser uploads are handled by the standalone [OpenStor Dashboard](/topics/dashboard/)
+in the [openstor/dashboard](https://github.com/openstor/dashboard) repository,
+which has independent limits and a multipart transfer implementation. The
+Dashboard browser upload defaults to **1 GiB** (`--max-upload-size`), is
+configurable up to **5 GiB**, and uses bounded 16 MiB parts. Its storage-client
+upload path has a **5 GiB** ceiling and its **rename**/copy path has a **5 GiB**
+hard ceiling. ZIP archives default to at most **5 GiB** (`--max-archive-size`)
+and up to 1,000 objects. These limits also depend on the selected OpenStor
+Dashboard version, browser, proxy and backend configuration; the server's
+50 TB/5 TiB S3 ceilings are not browser-upload guarantees. Use a
+multipart-capable S3 client for transfers beyond the Dashboard's configured
+limit.
 
 ## Conditional object writes
 

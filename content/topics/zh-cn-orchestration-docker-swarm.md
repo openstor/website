@@ -45,7 +45,7 @@ docker stack deploy --compose-file=docker-compose-secrets.yaml openstor_stack
 
 这将把Compose file里描述的服务部署为Docker stack`openstor_stack`。 更多 `docker stack` [命令参考](https://docs.docker.com/engine/reference/commandline/stack/)。
 
-stack 部署后，使用 [OpenStor CLI](https://github.com/openstor/openstor-cli/blob/main/docs/commands.md)验证 S3 端点 `http://[Node_Public_IP_Address]:[Expose_Port_on_Host]`。浏览器访问由独立的 [OpenStor Console](https://github.com/openstor/openstor-cli/blob/main/docs/zh_CN/console.md)提供。保留实际的 S3/Admin 端口与代理映射，按部署配置 OpenStor CLI 的端点和各自的 CA；`--admin-address` 是 Admin 监听地址，不是浏览器入口。
+stack 部署后，使用 [OpenStor CLI](https://github.com/openstor/openstor-cli/blob/main/docs/commands.md)验证 S3 端点 `http://[Node_Public_IP_Address]:[Expose_Port_on_Host]`。浏览器访问由独立的 [OpenStor Dashboard](/topics/zh-cn-dashboard/) 通过 HTTPS 提供；服务端不内置 Web UI。保留实际的 S3/Admin 端口与代理映射，按部署配置 OpenStor CLI 的端点和各自的 CA；`--admin-address`（以及可选的 `--admin-certs-dir`）是 Admin 监听地址，不是浏览器入口。
 
 ## 4. 删除分布式OpenStor services
 

@@ -50,7 +50,7 @@ docker run -d --name openstor `
   ghcr.io/openstor/openstor:latest server --admin-address ":9001" /data
 ```
 
-The S3 endpoint is <http://127.0.0.1:9000> and the Admin endpoint is <http://127.0.0.1:9001>. [Verify an upload and download](https://github.com/openstor/openstor/blob/main/README.md#verify) with OpenStor CLI using the configured credentials; its alias can store both endpoints. Browser access uses the standalone [OpenStor Console](https://github.com/openstor/openstor-cli/blob/main/docs/console.md), with its own listener. Preserve S3/Admin ports, proxy mappings, and separate CA settings when connecting.
+The S3 endpoint is <http://127.0.0.1:9000> and the Admin endpoint is <http://127.0.0.1:9001>. [Verify an upload and download](https://github.com/openstor/openstor/blob/main/README.md#verify) with OpenStor CLI using the configured credentials; its alias can store both endpoints. The Admin endpoint is an Admin API listener configured with `--admin-address` (and optional `--admin-certs-dir`), not a browser UI; the server has no embedded web UI. Browser access uses the standalone [OpenStor Dashboard](/topics/dashboard/) over HTTPS in its own independent listener. Preserve S3/Admin ports, proxy mappings, and separate CA settings when connecting.
 
 The named volume survives container removal. Recreating the container requires the same volume and credentials. For disposable testing, omit `--mount` and use `--rm` without `-d`; Docker removes the anonymous data volume when that container is removed. Use a separate container name and free ports if another instance is running.
 

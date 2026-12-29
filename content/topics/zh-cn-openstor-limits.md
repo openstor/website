@@ -61,13 +61,15 @@ trailer 流式完整性；十种算法矩阵、流式行为、分片 VersionId�
 [S3 API 兼容性](/topics/zh-cn-s3-api-compatibility/)。关闭客户端校验和仅用于
 **诊断**，绝不是必需配置。
 
-### Console 限制独立
+### Dashboard 限制独立
 
-浏览器上传由独立的 [OpenStor Console](https://github.com/openstor/openstor-cli/blob/main/docs/zh_CN/console.md)处理，
-它有自己的上传限制和分片传输实现。浏览器上传默认 **1 GiB**，可配置至 **5 GiB**，
+浏览器上传由位于 [openstor/dashboard](https://github.com/openstor/dashboard)
+仓库中的独立 [OpenStor Dashboard](/topics/zh-cn-dashboard/) 处理，它有自己的上传限制和分片传输实现。
+浏览器上传默认 **1 GiB**（`--max-upload-size`），可配置至 **5 GiB**，
 使用有界 16 MiB 分片；存储客户端上传上限为 **5 GiB**，**重命名**/复制路径硬上限
-为 **5 GiB**。这些限制还取决于所选 OpenStor CLI 版本、浏览器、代理及后端配置；
-服务端 50 TB/5 TiB S3 上限不是浏览器上传保证。超过 Console 配置限制的文件请使用
+为 **5 GiB**。ZIP 归档默认最多 **5 GiB**（`--max-archive-size`）且最多 1,000 个对象。
+这些限制还取决于所选 OpenStor Dashboard 版本、浏览器、代理及后端配置；
+服务端 50 TB/5 TiB S3 上限不是浏览器上传保证。超过 Dashboard 配置限制的文件请使用
 支持分片上传的 S3 客户端。
 
 ## 条件写入

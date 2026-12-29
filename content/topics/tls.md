@@ -24,6 +24,7 @@ Copy the existing private key and public certificate to the `certs` directory. T
 
 **Note:**
 * Location of custom certs directory can be specified using `--certs-dir` command line option.
+* When the Admin API uses a separate listener via `--admin-address`, `--admin-certs-dir` can supply that listener with its own certificate directory. It requires `--admin-address` and must contain `public.crt` and `private.key`; if it matches `--certs-dir`, the Admin listener reuses the S3 TLS keypair.
 * Inside the `certs` directory, the private key must by named `private.key` and the public key must be named `public.crt`.
 * A certificate signed by a CA contains information about the issued identity (e.g. name, expiry, public key) and any intermediate certificates. The root CA is not included.
 

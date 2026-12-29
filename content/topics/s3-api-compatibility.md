@@ -7,7 +7,7 @@ OpenStor implements an S3-compatible API with explicit capability headers and
 fail-closed behavior. Compatibility does not mean every AWS S3 feature is
 present. This page describes the modern S3 protocol behavior in the OpenStor
 server; [server limits](/topics/limits/) records storage and topology limits,
-and [CLI and SDK](/topics/cli-sdk/) explains client and Console behavior.
+and [CLI and SDK](/topics/cli-sdk/) explains client behavior; the standalone [OpenStor Dashboard](/topics/dashboard/) has its own limits and HTTPS-only login contract.
 
 ## Object and request ceilings
 
@@ -28,12 +28,12 @@ use logical plaintext sizes, not compressed or encrypted physical sizes. A
 HTTP request. Sparse/arithmetic boundary tests are not a claim of a physical
 50 TB transfer.
 
-These are server limits. The standalone OpenStor Console keeps independent
-limits: its browser upload defaults to **1 GiB** and is configurable up to
-**5 GiB**; its storage-client upload path has a **5 GiB** ceiling and its
-rename/copy path has a **5 GiB** hard limit (with bounded parts). Raising the
-server limit does not change those Console limits. Use a multipart-capable S3
-client for larger transfers.
+These are server limits. The standalone [OpenStor Dashboard](/topics/dashboard/)
+keeps independent limits: its browser upload defaults to **1 GiB** and is
+configurable up to **5 GiB**; its storage-client upload path has a **5 GiB**
+ceiling and its rename/copy path has a **5 GiB** hard limit (with bounded parts).
+Raising the server limit does not change those Dashboard limits. Use a
+multipart-capable S3 client for larger transfers.
 
 ## Checksums and streaming integrity
 
@@ -250,7 +250,7 @@ default, or both; object `<Retention>` supports `EventHold` and
   hold the customer key. SSE-S3/local encryption is supported. See
   [bucket replication](/topics/replication/) for configuration and CLI guidance.
 
-## CLI, SDK, and Console guidance
+## CLI, SDK, and Dashboard guidance
 
 - The default OpenStor CLI clients keep `TrailingHeaders` disabled; explicit
   checksum options require a separately constructed checksum-enabled SDK client.
@@ -268,11 +268,11 @@ default, or both; object `<Retention>` supports `EventHold` and
   range; server releases target 64-bit platforms only.
 - CLI `cp`, `mirror`, and `retention set` accept `--event-hold` and
   `--event-hold-duration`; `retention info`/`stat` display effective event-hold
-  state. CLI and Console return user-readable typed errors for event hold,
+  state. CLI and Dashboard return user-readable typed errors for event hold,
   conditional delete, and checksum failures.
-- Console keeps its own 1 GiB default/5 GiB configured browser upload limits,
+- Dashboard keeps its own 1 GiB default/5 GiB configured browser upload limits,
   bounded 16 MiB parts, 5 GiB storage-client ceiling, and 5 GiB rename ceiling.
-  Console has no Object Lock/replication/ILM management pages; use CLI or S3
+  Dashboard has no Object Lock/replication/ILM management pages; use CLI or S3
   APIs for event hold and replication management.
 
 ## Excluded and unsupported AWS surfaces

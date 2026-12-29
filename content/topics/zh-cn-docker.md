@@ -50,7 +50,7 @@ docker run -d --name openstor `
   ghcr.io/openstor/openstor:latest server --admin-address ":9001" /data
 ```
 
-S3 端点为 <http://127.0.0.1:9000>，Admin 端点为 <http://127.0.0.1:9001>。使用已配置的凭据，通过 OpenStor CLI [验证上传与下载](https://github.com/openstor/openstor/blob/main/README_zh_CN.md#验证部署)，同一别名可保存两个端点。浏览器访问由独立的 [OpenStor Console](https://github.com/openstor/openstor-cli/blob/main/docs/zh_CN/console.md)提供，使用自己的监听地址。连接时保留现有 S3/Admin 端口、代理映射和各自的 CA 设置。
+S3 端点为 <http://127.0.0.1:9000>，Admin 端点为 <http://127.0.0.1:9001>。使用已配置的凭据，通过 OpenStor CLI [验证上传与下载](https://github.com/openstor/openstor/blob/main/README_zh_CN.md#验证部署)，同一别名可保存两个端点。Admin 端点是通过 `--admin-address`（以及可选的 `--admin-certs-dir`）配置的管理 API 监听器，不是浏览器界面；服务端不内置 Web UI。浏览器访问由独立的 [OpenStor Dashboard](/topics/zh-cn-dashboard/) 通过 HTTPS 提供，使用自己的监听地址。连接时保留现有 S3/Admin 端口、代理映射和各自的 CA 设置。
 
 命名卷不会随容器删除。重新创建容器时，应使用同一数据卷与凭据。临时测试可去掉 `--mount` 和 `-d`，加上 `--rm`；Docker 会在删除该容器时清理匿名数据卷。若已有实例运行，请使用不同容器名和空闲端口。
 

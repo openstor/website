@@ -1,10 +1,10 @@
 +++
 title = "Build the checked-out source with Docker"
-description = "docker build -t openstor-local . compiles the server from this directory, including local edits. The standalone OpenStor Console is built and run separately. This build does..."
+description = "docker build -t openstor-local . compiles the server from this directory, including local edits. The standalone OpenStor Dashboard is built and run separately from its own repository and image. This build does..."
 +++
 
 `docker build -t openstor-local .` compiles the server from this directory, including local edits.
-The standalone OpenStor Console is built and run separately. This build does not clone a repository or checkout remote
+The server image contains no embedded web UI. The standalone [OpenStor Dashboard](/topics/dashboard/) is built and run separately from the independent [openstor/dashboard](https://github.com/openstor/dashboard) repository and `ghcr.io/openstor/dashboard` image. This build does not clone a repository or checkout remote
 `main`. Git metadata is excluded from the build context.
 
 For a clean, identified checkout:
