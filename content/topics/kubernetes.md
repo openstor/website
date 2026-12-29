@@ -9,7 +9,7 @@ OpenStor provides a namespaced Helm chart and no Kubernetes operator. The server
 
 1. Create the root credentials Secret and install the chart as described in the [Helm chart guide](/topics/charts/). The default values deploy four nodes with one drive each.
 2. Plan the topology before first start: `server.replicas`, `server.pools`, and `server.drivesPerNode` define the erasure sets. An initialized pool cannot be resized; grow capacity by appending a pool.
-3. Configure storage class and drive size in `persistence`; set `tls.enabled` with a wildcard certificate Secret when clients or peers need HTTPS.
+3. Configure storage class and drive size in `persistence`; set `tls.enabled` with a wildcard certificate Secret when clients or peers need HTTPS, or enable `tls.certManager` (`selfSigned` or `acme` with explicit `dnsNames`) to have cert-manager issue the certificate. Wildcard/pod DNS SANs require ACME DNS-01, and public ACME CAs cannot validate cluster-local `.svc.cluster.local` pod names.
 4. Expose the client Service through your ingress or load balancer while preserving the `Host` header and request paths for AWS SigV4. Set `server.domain` when you need virtual-host-style `bucket.example.com` access; path-style access continues to work.
 
 ## Validate

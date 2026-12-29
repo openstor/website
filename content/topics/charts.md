@@ -115,6 +115,80 @@ The Secret is mounted read-only at `/etc/openstor/certs` and the server is start
 
 Every pod needs a certificate valid for its pod DNS name, typically a wildcard certificate for the release headless Service domain. For external virtual-host access, the client-facing certificate must cover the bucket hostnames (usually `*.example.com`); a wildcard certificate does not cover multi-label bucket names such as `a.b.example.com`.
 
+OpenStor server has no native ACME/autocert implementation and consumes certificate files from `--certs-dir` only (`public.crt`, `private.key`, optional `CAs/`). The chart therefore supports optional cert-manager integration to issue and rotate certificates.
+
+### cert-manager
+
+cert-manager integration is disabled by default, requires cert-manager CRDs in the cluster and `tls.enabled: true`, and is mutually exclusive with `tls.existingSecret`. The chart stays namespaced and creates only namespaced `Issuer` and `Certificate` resources; use `tls.certManager.issuerRef` to reference an existing `Issuer` or `ClusterIssuer`.
+
+cert-manager writes `tls.crt`, `tls.key`, and optionally `ca.crt`. The chart projects `tls.crt` to `public.crt`, `tls.key` to `private.key`, and mounts `ca.crt` (when present) under `/etc/openstor/certs/CAs`. The existing `tls.existingSecret` path is unchanged.
+
+Self-signed with a chart-managed CA:
+
+```yaml
+tls:
+  enabled: true
+  certManager:
+    enabled: true
+    mode: selfSigned
+    certificate:
+      dnsNames:
+        - openstor-openstor.openstor.svc.cluster.local
+        - openstor-openstor-headless.openstor.svc.cluster.local
+        - "*.openstor-openstor-headless.openstor.svc.cluster.local"
+```
+
+This mode creates a `SelfSigned` Issuer, a CA `Certificate`/Secret, a CA `Issuer`, and the server `Certificate`. `ca.crt` is mounted into `CAs/` for peer trust; direct clients must trust `ca.crt` from the server Secret or the CA Secret (default `<release>-openstor-ca`).
+
+ACME with a DNS-01 wildcard solver:
+
+```yaml
+tls:
+  enabled: true
+  certManager:
+    enabled: true
+    mode: acme
+    acme:
+      email: ops@example.com
+      server: https://acme-v02.api.letsencrypt.org/directory
+      privateKeySecretRef: openstor-acme-account-key
+      solvers:
+        - dns01:
+            cloudDNS:
+              project: my-project
+              serviceAccountSecretRef:
+                name: clouddns-service-account
+                key: service-account.json
+    certificate:
+      dnsNames:
+        - s3.example.com
+        - "*.s3.example.com"
+        - "*.openstor-headless.openstor.svc.cluster.local"
+```
+
+Wildcard and per-pod/headless DNS SANs require DNS-01; HTTP-01 cannot issue wildcard certificates. List the exact per-pod or headless names you need explicitly. Public ACME CAs such as Let's Encrypt cannot validate cluster-local `.svc.cluster.local` names, so use `selfSigned` for internal distributed peer certificates unless your ACME endpoint and DNS can validate those names (for example split-horizon DNS). HTTP-01 is only usable for non-wildcard, externally reachable names.
+
+To use an existing issuer, for example an externally managed `ClusterIssuer`, set `issuerRef` and omit `acme.email`; the chart renders only the server `Certificate`:
+
+```yaml
+tls:
+  enabled: true
+  certManager:
+    enabled: true
+    mode: acme
+    issuerRef:
+      name: letsencrypt-dns01
+      kind: ClusterIssuer
+    certificate:
+      dnsNames:
+        - s3.example.com
+        - "*.s3.example.com"
+```
+
+The chart fails closed on invalid combinations: cert-manager without `tls.enabled`, `tls.existingSecret` combined with cert-manager, an invalid mode, empty `dnsNames`, missing ACME `email` when creating an issuer, or disabled issuer creation without an `issuerRef.name`.
+
+The OpenStor Dashboard is deployed separately and is not part of this chart. It can consume the same certificate Secret or CA if desired through its own `--tls-cert`, `--tls-key`, `--s3-ca`, and `--admin-ca` flags.
+
 ## Access and services
 
 - **Client Service:** `<release>-openstor` inside the namespace, type `service.type` (default `ClusterIP`), port `service.port` (default `9000`).
@@ -154,6 +228,14 @@ Multiple comma-separated domains are accepted, but overlapping suffixes are reje
 | `persistence.mountPath` | Drive mount base path | `/data` |
 | `tls.enabled` | Enable TLS | `false` |
 | `tls.existingSecret` | Secret with `public.crt` and `private.key` | `""` |
+| `tls.certManager.enabled` | Issue/manage the TLS Secret with cert-manager (requires `tls.enabled`) | `false` |
+| `tls.certManager.mode` | `selfSigned` (chart CA) or `acme` | `selfSigned` |
+| `tls.certManager.certificate.dnsNames` | Explicit DNS SANs for the server certificate | `[]` |
+| `tls.certManager.issuerRef.name` | Reference an existing `Issuer`/`ClusterIssuer` instead of creating one | `""` |
+| `tls.certManager.acme.email` | ACME account email when creating an ACME issuer | `""` |
+| `tls.certManager.acme.server` | ACME directory URL | Let's Encrypt production |
+| `tls.certManager.acme.privateKeySecretRef` | ACME account key Secret name | `<fullname>-acme-account-key` |
+| `tls.certManager.acme.solvers` | cert-manager ACME solver list (for example DNS-01) | `[]` |
 | `service.type` | Client Service type | `ClusterIP` |
 | `service.port` | Client Service port | `9000` |
 | `service.annotations` | Client Service annotations | `{}` |
