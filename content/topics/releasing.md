@@ -9,6 +9,8 @@ OpenStor releases use immutable UTC timestamp tags: `RELEASE.YYYY-MM-DDTHH-MM-SS
 
 Review and update `RELEASE_NOTES.md` for each release. `buildscripts/release-notes.py` reads the notes directly from the selected tagged commit and rewrites relative Markdown links to `openstor/openstor/blob/<source SHA>/...`, preserving external links and code examples. Automatic PR/commit excerpts are disabled; `RELEASE_NOTES.md` is the release body.
 
+GitHub release titles and release-note version references use the exact immutable tag `RELEASE.YYYY-MM-DDTHH-MM-SSZ`; do not use SemVer or product version labels such as `v1.0.0`. Generate the tag at release time instead of asking for a version number.
+
 Require successful main `go.yml`, `codeql.yml`, and release checks on the exact source commit before tagging. A green pull request alone is not a release gate.
 
 ## 2. Build and stage a draft
