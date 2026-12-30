@@ -344,6 +344,14 @@ class ComposeQuickstartContractTests(unittest.TestCase):
             with self.subTest(page=page):
                 self.assertIn(zh_quick, self.read(page))
 
+    def test_dashboard_pages_document_trusted_reverse_proxy(self):
+        for page in ("dashboard.md", "zh-cn-dashboard.md"):
+            text = self.read(page)
+            for needle in ("--trusted-proxy", "OPENSTOR_DASHBOARD_TRUSTED_PROXY",
+                           "X-Forwarded-Proto", "X-Forwarded-Host", "--tls-cert", "--tls-key"):
+                with self.subTest(page=page, needle=needle):
+                    self.assertIn(needle, text)
+
     def test_downloadable_assets_reflect_verified_flags(self):
         compose = self.asset("compose.full.yaml")
         for needle in (

@@ -1,6 +1,6 @@
 +++
 title = "OpenStor Dashboard"
-description = "Run the standalone OpenStor Dashboard with native IAM or OIDC login over HTTPS, explicit dashboard flags, and independent user sessions."
+description = "Run the standalone OpenStor Dashboard with native IAM or OIDC login over HTTPS, direct TLS or explicit trusted reverse-proxy termination, explicit dashboard flags, and independent user sessions."
 +++
 
 OpenStor Dashboard is the standalone browser management application for OpenStor. It lives in the independent [openstor/dashboard](https://github.com/openstor/dashboard) repository, ships as the `dashboard` binary, and is published as the `ghcr.io/openstor/dashboard` image.
@@ -23,7 +23,9 @@ The dashboard supports exactly two authentication profiles, both over HTTPS:
 - `native` (default): independent native IAM users sign in over HTTPS with their own enabled IAM access key and secret. Each browser gets an isolated session. The dashboard is read-only by default; `--allow-writes` enables confirmed storage writes/settings and protocol-protected native IAM changes.
 - `oidc`: independent OIDC/STS users sign in through a fixed HTTPS identity provider. The administrator supplies the issuer, client ID, browser HTTPS origin/callback, and actual S3/Admin HTTPS URLs with independent CA trust. Each browser user receives their own server-issued STS credentials and permissions. OIDC IAM management remains read-only even with `--allow-writes`.
 
-Both profiles require an HTTPS `--public-url`, browser `--tls-cert` and `--tls-key`, and fixed HTTPS storage/management endpoints. Plain HTTP requests, insecure endpoints, and unknown legacy profiles are rejected. The session lifetime is configurable with `--session-ttl` from 1 minute to 24 hours (default 30 minutes).
+Both profiles require an HTTPS `--public-url` and fixed HTTPS storage/management endpoints. Plain HTTP browser requests, insecure endpoints, and unknown legacy profiles are rejected. The session lifetime is configurable with `--session-ttl` from 1 minute to 24 hours (default 30 minutes).
+
+HTTPS enforcement is fail-closed. Direct TLS is the default: supply browser `--tls-cert` and `--tls-key` so the dashboard terminates HTTPS itself. For deployments where an external Gateway or Ingress terminates HTTPS, configure `--trusted-proxy` or `OPENSTOR_DASHBOARD_TRUSTED_PROXY` with a comma-separated list of literal IPv4/IPv6 addresses and/or CIDR prefixes for the actual ingress pod or node source IPs, and omit `--tls-cert`/`--tls-key` to serve plain internal HTTP on the literal `--address` IP:port (bind `0.0.0.0` explicitly in containers). An explicitly passed flag overrides the environment variable. Every entry is validated at startup; malformed entries, empty entries, and empty comma segments are rejected, and there is no boolean trust-all mode. The reverse proxy must terminate TLS, send exactly one `X-Forwarded-Proto: https` value, and either preserve the configured public `Host` header or send exactly one `X-Forwarded-Host` equal to the configured public host. Requests from untrusted peer addresses, missing/`http`/multiple forwarded-proto values, and mismatched or multiple forwarded-host values are rejected. Forwarded headers are never used for CSRF/origin checks, and `--public-url`, the OIDC callback URL, and secure cookie semantics always remain based on the fixed configured HTTPS origin, never on request headers. If `--tls-cert` and `--tls-key` are supplied, the existing direct-TLS listener remains available even when trusted proxies are configured.
 
 For OIDC, register the callback URL `<public-url>/api/oidc/callback` with the identity provider. The issuer must be HTTPS and must use a different origin from the storage and management endpoints. A confidential-client secret is read from a private regular file via `--oidc-client-secret-file` (POSIX permissions, at most 4096 bytes); leave it unset for a public client.
 
@@ -40,8 +42,9 @@ The dashboard configures the running service with explicit flags:
 | `--admin-ca` | unset | Independent management PEM CA file |
 | `--public-url` | required | Browser HTTPS origin |
 | `--address` | `127.0.0.1:9090` | Literal IP and port for the browser listener |
-| `--tls-cert` | required | Browser HTTPS certificate PEM |
-| `--tls-key` | required | Browser HTTPS private key PEM |
+| `--tls-cert` | required unless `--trusted-proxy` | Browser HTTPS certificate PEM |
+| `--tls-key` | required unless `--trusted-proxy` | Browser HTTPS private key PEM |
+| `--trusted-proxy` | unset (`OPENSTOR_DASHBOARD_TRUSTED_PROXY`) | Comma-separated literal IP addresses and/or CIDR prefixes of trusted reverse proxies |
 | `--data-dir` | `$HOME/.openstor-dashboard` | Writable application data directory |
 | `--session-ttl` | `30m` | Session lifetime for native and OIDC login (`1m` to `24h`) |
 | `--allow-writes` | `false` | Enable confirmed storage writes/settings and protocol-protected native IAM changes |
@@ -74,7 +77,7 @@ Management URLs are root URLs without `/openstor/` or `/openstor/admin/v3`. The 
 | Archive temporary prefix | `openstor-dashboard-archive-*.zip` |
 | SDK application name | `openstor-dashboard` |
 
-The dashboard never uses `OPENSTOR_CLI_*` variables, CLI alias configuration, or a shared CLI configuration volume. The HTTPS listener issues the `__Host-` session cookie form and rejects requests that do not arrive over TLS.
+The dashboard never uses `OPENSTOR_CLI_*` variables, CLI alias configuration, or a shared CLI configuration volume. Session cookies always use the `__Host-` form and fixed Secure/SameSite semantics. Every browser request must arrive over HTTPS, either directly over TLS on the dashboard listener or, only from an explicitly configured `--trusted-proxy` peer, with a validated `X-Forwarded-Proto: https` request and matching effective host.
 
 ## Native IAM example
 
@@ -89,6 +92,19 @@ dashboard --auth-mode native \
 ```
 
 Add `--s3-ca` and `--admin-ca` when the storage or management endpoints use private CAs. Use `--allow-writes` only when confirmed storage and native IAM changes are intended.
+
+To terminate HTTPS in an external ingress instead of the dashboard listener, replace the TLS flags with the trusted ingress source addresses:
+
+```sh
+dashboard --auth-mode native \
+  --s3-url https://s3.example.com \
+  --admin-url https://admin.example.com \
+  --public-url https://dashboard.example.com \
+  --address 0.0.0.0:9090 \
+  --trusted-proxy 10.0.0.0/8,fd00::/8
+```
+
+The proxy must preserve `Host: dashboard.example.com` (or set `X-Forwarded-Host: dashboard.example.com`) and set `X-Forwarded-Proto: https`.
 
 ## OIDC example
 
