@@ -3,7 +3,7 @@ title = "Kubernetes Helm Chart"
 description = "Install and operate OpenStor on Kubernetes with the namespaced OpenStor Helm chart: topology, server pools, storage, TLS, domain access, upgrades, and migration."
 +++
 
-The [OpenStor Charts](https://github.com/openstor/charts) repository provides a namespaced Helm chart for the OpenStor server. It deploys one StatefulSet, one headless Service for stable pod DNS, one client Service, and an optional PodDisruptionBudget. It is not a Kubernetes operator, defines no CRDs, and creates no buckets, users, or policies.
+The [OpenStor Charts](https://github.com/openstor/charts) repository provides a namespaced Helm chart for the OpenStor server. It deploys one StatefulSet, one headless Service for stable pod DNS, one S3 client Service, and optional Console Service, Ingress, and PodDisruptionBudget. The optional Admin + Console management listener runs in the same server container; there is no standalone browser application or bootstrap job. It is not a Kubernetes operator, defines no CRDs, and creates no buckets, users, or policies.
 
 ## Prerequisites
 
@@ -115,11 +115,11 @@ The Secret is mounted read-only at `/etc/openstor/certs` and the server is start
 
 Every pod needs a certificate valid for its pod DNS name, typically a wildcard certificate for the release headless Service domain. For external virtual-host access, the client-facing certificate must cover the bucket hostnames (usually `*.example.com`); a wildcard certificate does not cover multi-label bucket names such as `a.b.example.com`.
 
-OpenStor server has no native ACME/autocert implementation and consumes certificate files from `--certs-dir` only (`public.crt`, `private.key`, optional `CAs/`). The chart therefore supports optional cert-manager integration to issue and rotate certificates.
+OpenStor server has no native ACME/autocert implementation and consumes certificate files from `--certs-dir` only (`public.crt`, `private.key`, optional `CAs/`). The chart therefore supports optional cert-manager integration to issue and rotate certificates. `selfSigned` is the only chart-managed mode; public ACME certificates terminate at the external Gateway/Ingress, not on internal StatefulSet pods.
 
 ### cert-manager
 
-cert-manager integration is disabled by default, requires cert-manager CRDs in the cluster and `tls.enabled: true`, and is mutually exclusive with `tls.existingSecret`. The chart stays namespaced and creates only namespaced `Issuer` and `Certificate` resources; use `tls.certManager.issuerRef` to reference an existing `Issuer` or `ClusterIssuer`.
+cert-manager integration is disabled by default, requires cert-manager CRDs in the cluster and `tls.enabled: true`, and is mutually exclusive with `tls.existingSecret`. The chart stays namespaced and creates only namespaced `Issuer` and `Certificate` resources. To reference an existing `Issuer` or `ClusterIssuer`, set `tls.certManager.issuerRef.name` and `tls.certManager.issuerRef.kind`; the chart then renders only the server `Certificate`. Include the Console Service or direct public DNS name in `dnsNames` when the Console uses this certificate.
 
 cert-manager writes `tls.crt`, `tls.key`, and optionally `ca.crt`. The chart projects `tls.crt` to `public.crt`, `tls.key` to `private.key`, and mounts `ca.crt` (when present) under `/etc/openstor/certs/CAs`. The existing `tls.existingSecret` path is unchanged.
 
@@ -134,60 +134,96 @@ tls:
     certificate:
       dnsNames:
         - openstor-openstor.openstor.svc.cluster.local
+        - openstor-openstor-console.openstor.svc.cluster.local
         - openstor-openstor-headless.openstor.svc.cluster.local
         - "*.openstor-openstor-headless.openstor.svc.cluster.local"
 ```
 
 This mode creates a `SelfSigned` Issuer, a CA `Certificate`/Secret, a CA `Issuer`, and the server `Certificate`. `ca.crt` is mounted into `CAs/` for peer trust; direct clients must trust `ca.crt` from the server Secret or the CA Secret (default `<release>-openstor-ca`).
 
-ACME with a DNS-01 wildcard solver:
+To use an existing internal issuer, set `issuerRef` with `mode: selfSigned`; the chart renders only the server `Certificate`:
 
 ```yaml
 tls:
   enabled: true
   certManager:
     enabled: true
-    mode: acme
-    acme:
-      email: ops@example.com
-      server: https://acme-v02.api.letsencrypt.org/directory
-      privateKeySecretRef: openstor-acme-account-key
-      solvers:
-        - dns01:
-            cloudDNS:
-              project: my-project
-              serviceAccountSecretRef:
-                name: clouddns-service-account
-                key: service-account.json
-    certificate:
-      dnsNames:
-        - s3.example.com
-        - "*.s3.example.com"
-        - "*.openstor-headless.openstor.svc.cluster.local"
-```
-
-Wildcard and per-pod/headless DNS SANs require DNS-01; HTTP-01 cannot issue wildcard certificates. List the exact per-pod or headless names you need explicitly. Public ACME CAs such as Let's Encrypt cannot validate cluster-local `.svc.cluster.local` names, so use `selfSigned` for internal distributed peer certificates unless your ACME endpoint and DNS can validate those names (for example split-horizon DNS). HTTP-01 is only usable for non-wildcard, externally reachable names.
-
-To use an existing issuer, for example an externally managed `ClusterIssuer`, set `issuerRef` and omit `acme.email`; the chart renders only the server `Certificate`:
-
-```yaml
-tls:
-  enabled: true
-  certManager:
-    enabled: true
-    mode: acme
+    mode: selfSigned
     issuerRef:
-      name: letsencrypt-dns01
+      name: internal-ca
       kind: ClusterIssuer
     certificate:
       dnsNames:
-        - s3.example.com
-        - "*.s3.example.com"
+        - openstor-openstor.openstor.svc.cluster.local
+        - openstor-openstor-console.openstor.svc.cluster.local
+        - "*.openstor-openstor-headless.openstor.svc.cluster.local"
 ```
 
-The chart fails closed on invalid combinations: cert-manager without `tls.enabled`, `tls.existingSecret` combined with cert-manager, an invalid mode, empty `dnsNames`, missing ACME `email` when creating an issuer, or disabled issuer creation without an `issuerRef.name`.
+The chart fails closed when `tls.enabled` is false with cert-manager enabled, when `tls.existingSecret` and cert-manager are both set, when the mode is not `selfSigned`, when `dnsNames` is empty, or when self-signed issuer creation is disabled without an `issuerRef.name`.
 
-The OpenStor Dashboard is deployed separately and is not part of this chart. It can consume the same certificate Secret or CA if desired through its own `--tls-cert`, `--tls-key`, `--s3-ca`, and `--admin-ca` flags.
+## Admin and Console
+
+Set `console.enabled=true` to add `--console-address :9001` to the OpenStor container. This one native management listener serves the Admin API and the embedded [OpenStor Console](/topics/dashboard/) UI/API; the S3 listener and S3 Service serve neither. Root, enabled native IAM users, and OIDC users sign in with their normal server-side permissions. No IAM bootstrap job is needed.
+
+The chart creates `<fullname>-console` and consistently selects only `statefulset.kubernetes.io/pod-name: <fullname>-0`, including single-pod deployments. This gives distributed deployments one deterministic management endpoint. OIDC transactions and node-local management tasks require this fixed endpoint. Ingress session affinity does not create distributed session state and must not be used as a substitute for the pod-0 Service.
+
+Both `console.publicURL` and `console.s3PublicURL` are required whenever the Console is enabled. `publicURL` is the stable browser origin for the Admin API and Console. `s3PublicURL` is the stable browser-direct S3/STS origin and is also used for presigned sharing links. Browsers must be able to reach both origins directly; do not let the server derive them from wildcard listener addresses or pod IPs.
+
+### Direct TLS with stable browser origins
+
+For direct HTTPS, enable `tls` with an existing certificate Secret or the internal self-signed CA. The same mounted certificate directory is passed through `--console-certs-dir`. The certificate SANs must cover both browser-facing hostnames as well as the S3, Console, and pod DNS names. This complete example uses a chart-managed internal CA:
+
+```yaml
+auth:
+  existingSecret: openstor-root
+console:
+  enabled: true
+  publicURL: https://console.example.com
+  s3PublicURL: https://s3.example.com
+tls:
+  enabled: true
+  certManager:
+    enabled: true
+    mode: selfSigned
+    certificate:
+      dnsNames:
+        - console.example.com
+        - s3.example.com
+        - openstor-openstor.openstor.svc.cluster.local
+        - openstor-openstor-console.openstor.svc.cluster.local
+        - openstor-openstor-headless.openstor.svc.cluster.local
+        - "*.openstor-openstor-headless.openstor.svc.cluster.local"
+```
+
+Route `console.example.com` directly to the Console Service and `s3.example.com` directly to the S3 Service. Browsers must trust the internal CA. If you use `tls.existingSecret` instead, its certificate must contain the same matching SANs.
+
+### Public TLS termination at a Gateway/Ingress
+
+For public TLS termination at a Gateway/Ingress, leave the internal Console cleartext only when all trusted proxy source addresses are explicit. The S3/STS origin must still be exposed directly to browsers with a certificate matching `s3PublicURL`:
+
+```yaml
+console:
+  enabled: true
+  publicURL: https://console.example.com
+  s3PublicURL: https://s3.example.com
+  trustedProxies:
+    - 10.0.0.0/8
+    - fd00::/8
+  ingress:
+    enabled: true
+    className: nginx
+    hosts:
+      - host: console.example.com
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: console-public-tls
+        hosts:
+          - console.example.com
+```
+
+`publicURL` sets `OPENSTOR_CONSOLE_PUBLIC_URL`, `s3PublicURL` sets `OPENSTOR_CONSOLE_S3_PUBLIC_URL` for browser-direct S3/STS requests and presigned sharing, and `trustedProxies` sets `OPENSTOR_CONSOLE_TRUSTED_PROXIES`. `sessionDuration` sets `OPENSTOR_CONSOLE_SESSION_DURATION` (default `3600` seconds, allowed range `900`–`43200`), and `maxSessionsPerParent` sets `OPENSTOR_IAM_MAX_SESSIONS_PER_PARENT` (default `64`, allowed range `1`–`1024`). The proxy must send exactly one `X-Forwarded-Proto: https` and preserve the configured public host (or send one matching `X-Forwarded-Host`). A cleartext non-loopback Console fails closed without both trusted proxies and an HTTPS public URL. Use non-default root credentials before any non-loopback exposure. `console.service` controls the dedicated Service type, port, and annotations; `console.ingress` optionally renders an Ingress targeting that pod-0 Service. The management listener is independent of the S3 port and has no S3 CORS middleware or `/crossdomain.xml`.
 
 ## Access and services
 
@@ -203,7 +239,7 @@ Setting `server.domain` (for example `example.com`) configures `OPENSTOR_DOMAIN`
 - `Host: bucket.example.com`, `GET /object` uses virtual-host style: bucket from the Host prefix, object from the path.
 - Requests whose Host does not match `.<domain>` (for example the cluster Service name or a load balancer address) continue to use path-style `Host/bucket/object`.
 
-Multiple comma-separated domains are accepted, but overlapping suffixes are rejected at startup. Virtual-host access still requires wildcard DNS for `*.example.com` pointing at your ingress or load balancer and a matching certificate; the chart does not create DNS records or Ingress resources.
+Multiple comma-separated domains are accepted, but overlapping suffixes are rejected at startup. Virtual-host access still requires wildcard DNS for `*.example.com` pointing at your ingress or load balancer and a matching certificate; the chart does not create DNS records or an S3 Ingress (the optional `console.ingress` only publishes the Console Service).
 
 ## Values reference
 
@@ -221,6 +257,21 @@ Multiple comma-separated domains are accepted, but overlapping suffixes are reje
 | `server.domain` | Optional `OPENSTOR_DOMAIN` value | `""` |
 | `server.extraArgs` | Extra server flags placed before endpoints | `[]` |
 | `server.extraEnv` | Extra container environment entries | `[]` |
+| `console.enabled` | Enable the native Admin + Console management listener | `false` |
+| `console.port` | Management listener port | `9001` |
+| `console.publicURL` | **Required when enabled** stable HTTPS (`https://`) browser Console/Admin origin (`OPENSTOR_CONSOLE_PUBLIC_URL`) | `""` |
+| `console.s3PublicURL` | **Required when enabled** HTTPS (`https://`) browser-direct S3/STS origin, also used for presigned links (`OPENSTOR_CONSOLE_S3_PUBLIC_URL`) | `""` |
+| `console.trustedProxies` | Literal trusted proxy IPs/CIDRs (`OPENSTOR_CONSOLE_TRUSTED_PROXIES`) | `[]` |
+| `console.sessionDuration` | Default session lifetime in seconds (`900`–`43200`) | `3600` |
+| `console.maxSessionsPerParent` | Max active temporary credentials per parent (`1`–`1024`) | `64` |
+| `console.service.type` | Dedicated pod-0 Console Service type | `ClusterIP` |
+| `console.service.port` | Dedicated pod-0 Console Service port | `9001` |
+| `console.service.annotations` | Console Service annotations | `{}` |
+| `console.ingress.enabled` | Render an Ingress targeting the pod-0 Console Service | `false` |
+| `console.ingress.className` | Ingress class name | `""` |
+| `console.ingress.annotations` | Ingress annotations | `{}` |
+| `console.ingress.hosts` | Non-empty host/path rules required when Ingress is enabled | `[]` |
+| `console.ingress.tls` | Ingress TLS entries | `[]` |
 | `persistence.enabled` | Use PVCs instead of `emptyDir` | `true` |
 | `persistence.storageClass` | StorageClass for the drive PVCs | `""` |
 | `persistence.accessModes` | PVC access modes | `["ReadWriteOnce"]` |
@@ -229,13 +280,21 @@ Multiple comma-separated domains are accepted, but overlapping suffixes are reje
 | `tls.enabled` | Enable TLS | `false` |
 | `tls.existingSecret` | Secret with `public.crt` and `private.key` | `""` |
 | `tls.certManager.enabled` | Issue/manage the TLS Secret with cert-manager (requires `tls.enabled`) | `false` |
-| `tls.certManager.mode` | `selfSigned` (chart CA) or `acme` | `selfSigned` |
-| `tls.certManager.certificate.dnsNames` | Explicit DNS SANs for the server certificate | `[]` |
+| `tls.certManager.mode` | Chart-managed certificate mode; `selfSigned` only | `selfSigned` |
+| `tls.certManager.certificate.name`, `tls.certManager.certificate.secretName` | Server `Certificate` and Secret names (default `<fullname>-tls`) | `""` |
+| `tls.certManager.certificate.dnsNames` | Explicit DNS SANs for the server/Console certificate | `[]` |
+| `tls.certManager.certificate.ipAddresses`, `tls.certManager.certificate.commonName` | Optional IP SANs and Common Name for the server certificate | `[]` / `""` |
+| `tls.certManager.certificate.duration` | Server certificate duration | `2160h` |
+| `tls.certManager.certificate.renewBefore` | Server certificate renewal window | `360h` |
+| `tls.certManager.certificate.privateKey`, `tls.certManager.certificate.secretTemplate` | Optional cert-manager `privateKey` and `secretTemplate` pass-through | `{}` |
 | `tls.certManager.issuerRef.name` | Reference an existing `Issuer`/`ClusterIssuer` instead of creating one | `""` |
-| `tls.certManager.acme.email` | ACME account email when creating an ACME issuer | `""` |
-| `tls.certManager.acme.server` | ACME directory URL | Let's Encrypt production |
-| `tls.certManager.acme.privateKeySecretRef` | ACME account key Secret name | `<fullname>-acme-account-key` |
-| `tls.certManager.acme.solvers` | cert-manager ACME solver list (for example DNS-01) | `[]` |
+| `tls.certManager.issuerRef.kind` | Referenced issuer kind (`Issuer` or `ClusterIssuer`) | `Issuer` |
+| `tls.certManager.issuerRef.group` | Referenced issuer API group | `cert-manager.io` |
+| `tls.certManager.selfSigned.createIssuer` | Create the chart-managed `SelfSigned` CA issuer chain | `true` |
+| `tls.certManager.selfSigned.issuerName`, `tls.certManager.selfSigned.caIssuerName` | Optional custom names for the self-signed and CA `Issuer` resources | `""` |
+| `tls.certManager.selfSigned.ca.name`, `secretName`, `commonName` | Optional CA `Certificate`/Secret/CN overrides | `""` |
+| `tls.certManager.selfSigned.ca.duration` | Self-signed CA certificate duration | `87600h` |
+| `tls.certManager.selfSigned.ca.renewBefore`, `privateKey` | Optional CA renewal window and `privateKey` pass-through | `""` / `{}` |
 | `service.type` | Client Service type | `ClusterIP` |
 | `service.port` | Client Service port | `9000` |
 | `service.annotations` | Client Service annotations | `{}` |

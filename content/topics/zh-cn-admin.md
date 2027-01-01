@@ -7,13 +7,19 @@ IAM 用户可以通过策略获得管理权限。管理操作使用 `admin:` 命
 
 ## 先决条件
 
-安装 [OpenStor](https://github.com/openstor/openstor/blob/main/README.md) 及当前版本的 [OpenStor CLI](https://github.com/openstor/openstor-cli)。为单端口部署配置根管理员别名：
+安装 [OpenStor](https://github.com/openstor/openstor/blob/main/README.md) 及当前版本的 [OpenStor CLI](https://github.com/openstor/openstor-cli)。Admin API 操作要求启动 OpenStor 时启用原生管理监听器，因为 S3 监听器从不提供 `/openstor/admin/v3/*`。纯 HTTP 本地使用请将两个监听器绑定到显式回环地址（通配地址的非 TLS 监听在未显式配置回环公共源时会拒绝非回环访问）。导出 `OPENSTOR_ROOT_USER` 与 `OPENSTOR_ROOT_PASSWORD` 后运行：
 
 ```sh
-openstor-cli alias set myopenstor http://localhost:9000 "$OPENSTOR_ROOT_USER" "$OPENSTOR_ROOT_PASSWORD" --api S3v4 --path on
+openstor server --address "127.0.0.1:9000" --console-address "127.0.0.1:9001" /data
 ```
 
-如果服务端通过 `--admin-address` 在 9001 端口配置了独立的管理（Admin）监听器，请在此别名命令及下文的 `admin1` 别名命令中添加 `--admin-url http://localhost:9001`（使用实际部署地址）。管理 URL 为根 URL，不包含 `/openstor/` 或 `/openstor/admin/v3`。需要时请分别配置 S3/Admin 的 CA 信任。管理监听器使用 `--admin-address` 与可选的 `--admin-certs-dir`；这是一个管理端点，不是浏览器界面。服务端不内置 Web UI。浏览器访问请使用位于 [openstor/dashboard](https://github.com/openstor/dashboard) 仓库中的独立 [OpenStor Dashboard](/topics/zh-cn-dashboard/)。OpenStor CLI 使用 OpenStor 的 `/openstor/admin/v3` API。
+然后用 `--admin-url` 配置管理员别名：
+
+```sh
+openstor-cli alias set myopenstor http://localhost:9000 "$OPENSTOR_ROOT_USER" "$OPENSTOR_ROOT_PASSWORD" --admin-url http://localhost:9001 --api S3v4 --path on
+```
+
+位置参数 URL（`http://localhost:9000`）为 S3/STS 端点，`--admin-url http://localhost:9001` 指向 `--console-address` 管理监听器（请替换为实际部署地址）。管理 URL 为根 URL，不包含 `/openstor/` 或 `/openstor/admin/v3`。需要时请分别配置 S3 与 Admin 的 CA 信任：S3 使用 `--ca`/`caFile`（`OPENSTOR_CLI_CA`/`OPENSTOR_CLI_CA_<alias>`），Admin 使用 `--admin-ca`/`adminCAFile`（`OPENSTOR_CLI_ADMIN_CA`/`OPENSTOR_CLI_ADMIN_CA_<alias>`），其优先级与故障关闭行为见 [CLI 端点 TLS 指南](/topics/zh-cn-cli-sdk/#cli-endpoint-ca)。两个端点绝不隐式继承彼此的 CA 信任。管理监听器使用 `--console-address` 与可选的 `--console-certs-dir`，提供 Admin API 与位于 `/openstor/console/` 的内嵌 [OpenStor Console](/topics/zh-cn-dashboard/)。OpenStor CLI 使用 OpenStor 的 `/openstor/admin/v3` API。
 
 ## 创建管理策略和用户
 
@@ -57,7 +63,7 @@ openstor-cli admin policy set myopenstor userManager user=admin1
 创建第二个别名并添加一个用户：
 
 ```sh
-openstor-cli alias set myopenstor-admin1 http://localhost:9000 admin1 "$OPENSTOR_TEST_ADMIN_PASSWORD" --api S3v4 --path on
+openstor-cli alias set myopenstor-admin1 http://localhost:9000 admin1 "$OPENSTOR_TEST_ADMIN_PASSWORD" --admin-url http://localhost:9001 --api S3v4 --path on
 export OPENSTOR_TEST_USER_PASSWORD="$(openssl rand -hex 32)"
 # Save this password in your secret store before creating the account.
 openstor-cli admin user add myopenstor-admin1 user1 "$OPENSTOR_TEST_USER_PASSWORD"

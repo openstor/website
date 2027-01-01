@@ -26,15 +26,15 @@ badges = [
 
 [extra.quickstart]
 eyebrow = "全栈快速开始"
-title = "使用 Docker Compose 启动 OpenStor + Dashboard"
+title = "使用 Docker Compose 启动带内嵌 Console 的 OpenStor"
 note = "仅用于本地开发：从快速开始页下载 compose.full.yaml、.env.example 与初始化脚本，替换密钥占位符，并信任生成的开发 CA。发布端口仅绑定到 127.0.0.1。"
 command = '''cp .env.example .env  # 在 .env 中设置强密钥
 docker compose -f compose.full.yaml up -d
 docker compose -f compose.full.yaml cp certs-init:/certs/ca.crt ./openstor-local-ca.crt'''
-endpoint_note = "信任本地 CA 后打开 https://localhost:9443 · S3 https://localhost:9444 · Admin https://localhost:9445"
-link_text = "全栈快速开始"
+endpoint_note = "信任本地 CA 后打开 https://localhost:9445/openstor/console/ · S3 https://localhost:9444 · Admin https://localhost:9445"
+link_text = "服务端 + Console 快速开始"
 link_url = "/topics/zh-cn-quickstart/"
-dashboard_link_text = "Dashboard 指南"
+dashboard_link_text = "Console 指南"
 dashboard_link_url = "/topics/zh-cn-dashboard/"
 
 [extra.release]
@@ -182,14 +182,14 @@ button_text = "CLI 与 SDK"
 button_url = "/topics/zh-cn-cli-sdk/"
 
 [[extra.documentation_cards]]
-title = "OpenStor Dashboard"
-description = "通过 HTTPS 运行独立的浏览器管理应用，支持原生 IAM 或 OIDC 登录、显式参数与默认只读模式。"
-button_text = "Dashboard 指南"
+title = "OpenStor Console"
+description = "使用由单一 OpenStor 服务端管理监听器提供的内嵌浏览器 Console，支持浏览器直连 STS、OIDC PKCE、精确源 CORS 与有界会话。"
+button_text = "Console 指南"
 button_url = "/topics/zh-cn-dashboard/"
 
 [extra.cta]
 title = "准备好运行 OpenStor 了吗？"
-description = "先使用全栈 Docker Compose 快速开始在本地启动，然后浏览文档与 GitHub 源码。"
+description = "先使用服务端 + 内嵌 Console 的 Docker Compose 快速开始在本地启动，然后浏览文档与 GitHub 源码。"
 primary_text = "开始使用"
 primary_url = "/topics/zh-cn-quickstart/"
 secondary_text = "在 GitHub 上查看"

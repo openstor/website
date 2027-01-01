@@ -43,7 +43,7 @@ $ openstor-cli admin config set myopenstor compression extensions=".pdf" mime_ty
 压缩设置也可以通过环境变量来设置。设置后，环境变量将覆盖服务器配置中定义的`compress`配置设置。
 
 ```bash
-export OPENSTOR_COMPRESS="on"
+export OPENSTOR_COMPRESS_ENABLE="on"
 export OPENSTOR_COMPRESS_EXTENSIONS=".pdf,.doc"
 export OPENSTOR_COMPRESS_MIME_TYPES="application/pdf"
 ```

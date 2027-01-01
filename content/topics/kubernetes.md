@@ -9,8 +9,9 @@ OpenStor provides a namespaced Helm chart and no Kubernetes operator. The server
 
 1. Create the root credentials Secret and install the chart as described in the [Helm chart guide](/topics/charts/). The default values deploy four nodes with one drive each.
 2. Plan the topology before first start: `server.replicas`, `server.pools`, and `server.drivesPerNode` define the erasure sets. An initialized pool cannot be resized; grow capacity by appending a pool.
-3. Configure storage class and drive size in `persistence`; set `tls.enabled` with a wildcard certificate Secret when clients or peers need HTTPS, or enable `tls.certManager` (`selfSigned` or `acme` with explicit `dnsNames`) to have cert-manager issue the certificate. Wildcard/pod DNS SANs require ACME DNS-01, and public ACME CAs cannot validate cluster-local `.svc.cluster.local` pod names.
+3. Configure storage class and drive size in `persistence`; set `tls.enabled` with a wildcard certificate Secret when clients or peers need HTTPS, or enable `tls.certManager` with explicit `dnsNames`. Use `mode: selfSigned` for a chart-managed internal CA, or set `tls.certManager.issuerRef` to an existing internal `Issuer`/`ClusterIssuer`. Public ACME certificates terminate at the external Gateway/Ingress, not on the internal StatefulSet pods. Include every browser-facing S3/Console hostname and the required pod DNS names in the certificate SANs.
 4. Expose the client Service through your ingress or load balancer while preserving the `Host` header and request paths for AWS SigV4. Set `server.domain` when you need virtual-host-style `bucket.example.com` access; path-style access continues to work.
+5. Optionally enable the embedded Console through the native `--console-address` management listener on the same StatefulSet; do not deploy a separate Console or Dashboard workload or image. Set both `console.publicURL` and the browser-direct S3/STS `console.s3PublicURL`. When replicas × pools is greater than one, expose the management listener with a dedicated Service pinned to pod 0 so browser OIDC transactions and management requests reach one listener consistently.
 
 ## Validate
 

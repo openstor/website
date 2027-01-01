@@ -33,6 +33,12 @@ jobs:
         run: zola build
       - name: Check links
         run: python3 build/check_links.py
+      - name: Install documentation test dependencies
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/docs-test-venv"
+          "$RUNNER_TEMP/docs-test-venv/bin/python" -m pip install --disable-pip-version-check "pyyaml==6.0.3"
+          echo "$RUNNER_TEMP/docs-test-venv/bin" >> "$GITHUB_PATH"
       - name: Test documentation examples
         run: python3 build/test_docs_examples.py
       - name: Install Pagefind

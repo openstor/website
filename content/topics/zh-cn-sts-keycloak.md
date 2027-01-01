@@ -45,7 +45,7 @@ Keycloak 是一款面向现代应用与服务的开源身份与访问管理（IA
 ```
 $ export OPENSTOR_ROOT_USER=openstor
 $ export OPENSTOR_ROOT_PASSWORD=openstor123
-$ openstor server /mnt/export
+$ openstor server --address "127.0.0.1:9000" --console-address "127.0.0.1:9001" /mnt/export
 ```
 
 以下是配置 OpenID Connect 的所有可用选项：
@@ -82,7 +82,7 @@ OPENSTOR_IDENTITY_OPENID_SCOPES        (csv)       Comma separated list of OpenI
 OPENSTOR_IDENTITY_OPENID_COMMENT       (sentence)  optionally add a comment to this setting
 ```
 
-使用 `config_url` 和 `client_id` 设置 `identity_openid` 配置，然后重启 OpenStor：
+使用 `config_url` 和 `client_id` 设置 `identity_openid` 配置，然后重启 OpenStor。当 S3 或 Admin 端点使用私有 CA 时，请按 [CLI 端点 TLS 指南](/topics/zh-cn-cli-sdk/#cli-endpoint-ca)分别配置 CLI 的 `--ca`/`caFile` 与 `--admin-ca`/`adminCAFile` 覆盖：
 
 ```
 ~ openstor-cli admin config set myopenstor identity_openid config_url="http://localhost:8080/auth/realms/openstor/.well-known/openid-configuration" client_id="account"
@@ -125,9 +125,9 @@ $ go run docs/sts/web-identity.go -cid account -csec 072e7f00-4289-469c-9ab2-bbe
 
 现在即可使用这些凭据执行 OpenStor API 操作。
 
-### 使用 OpenStor Dashboard OIDC 进行浏览器访问
+### 使用内嵌 OpenStor Console OIDC 进行浏览器访问
 
-服务端不提供内置 OpenID 登录页面或内置 Web UI。请使用位于 [openstor/dashboard](https://github.com/openstor/dashboard) 仓库中的独立 [OpenStor Dashboard](/topics/zh-cn-dashboard/)（`dashboard` 二进制、`ghcr.io/openstor/dashboard` 镜像），并启用 `--auth-mode oidc`。管理员需配置 Dashboard 的固定 HTTPS 颁发者（issuer）/客户端 ID、`--public-url` 浏览器 HTTPS 源与 `<public-url>/api/oidc/callback` 回调地址、浏览器 TLS 证书/私钥，以及具有独立 CA 信任的实际 S3/Admin HTTPS URL。请将 Dashboard 的回调地址注册到 Keycloak 中。每位浏览器用户均使用各自的服务端颁发 STS 凭据与权限；共享管理员别名不属于独立用户登录。Dashboard 不读取 CLI 别名或 CLI 配置，且 OIDC IAM 管理保持只读。上述 STS API 示例仍然可用。
+使用可选 `--console-address` 管理监听器提供的内嵌 [OpenStor Console](/topics/zh-cn-dashboard/)。使用 Keycloak issuer 与客户端 ID 配置 `identity_openid`，将 `OPENSTOR_CONSOLE_PUBLIC_URL` 设为固定的 Console/Admin 公共源，将 `OPENSTOR_CONSOLE_S3_PUBLIC_URL` 设为浏览器可达的 S3/STS 源，并将 `<OPENSTOR_CONSOLE_PUBLIC_URL>/openstor/console/api/oidc/callback` 注册到 Keycloak。若启用反向通道注销，还应注册 `<OPENSTOR_CONSOLE_PUBLIC_URL>/openstor/console/api/oidc/backchannel-logout/{provider}`。每位浏览器用户均使用各自的服务端签发短期 STS 凭据与权限；共享管理员别名不属于独立用户登录。浏览器流程验证 issuer/audience/签名/nonce/时间，并通过 fragment 返回凭据，该片段会立即从浏览器历史中移除。上述 STS API 示例仍然可用。
 
 ## 进一步探索
 

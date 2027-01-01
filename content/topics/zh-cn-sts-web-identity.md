@@ -17,14 +17,14 @@ description = "调用 AssumeRoleWithWebIdentity 无需使用 OpenStor 默认凭�
 - [示例响应](#sample-response)
 - [使用 WebIdentity API](#using-webidentity-api)
 - [授权流程](#authorization-flow)
-- [使用 OpenStor Dashboard OIDC 进行浏览器访问](#browser-access-with-openstor-dashboard-oidc)
+- [使用内嵌 OpenStor Console OIDC 进行浏览器访问](#browser-access-with-embedded-openstor-console-oidc)
 - [进一步探索](#explore-further)
 
 ## 简介 {#introduction}
 
 调用 AssumeRoleWithWebIdentity 无需使用 OpenStor 默认凭据。因此，你可以分发无需内置 OpenStor 默认凭据的应用（例如移动端应用），由应用按需请求临时凭据。调用方的身份通过来自 Web 身份提供商的 JWT 访问令牌进行验证。该 API 返回的临时安全凭据包含访问密钥（access key）、私有密钥（secret key）和安全令牌（security token）。应用可以使用这些临时凭据对 OpenStor API 操作请求进行签名。
 
-默认情况下，AssumeRoleWithWebIdentity 创建的临时凭据有效期为 1 小时。你可以通过可选参数 `DurationSeconds` 指定凭据的有效期，取值范围为 900 秒（15 分钟）至最长会话时长 7 天。
+默认情况下，AssumeRoleWithWebIdentity 创建的临时凭据有效期为 3600 秒。你可以通过可选参数 `DurationSeconds` 请求 900 秒（15 分钟）至 43200 秒（12 小时）的有效期；服务端对直连调用方与浏览器流程强制相同上限，超出范围的值会以类型化错误拒绝而不会截断。省略有效期时使用 3600 秒，而不是 ID token 的剩余有效期。issuer/audience 校验与其他浏览器及直连 WebIdentity 路径一致；仅通过共享 JWKS 的有效签名不足。
 
 ## API 请求参数 {#api-request-parameters}
 
@@ -49,12 +49,12 @@ description = "调用 AssumeRoleWithWebIdentity 无需使用 OpenStor 默认凭�
 
 ### DurationSeconds {#durationseconds}
 
-凭据有效期，单位为秒。取值范围为 900 秒（15 分钟）至 7 天。如果传入的值高于此上限，操作将失败。默认值为 3600 秒。如果未指定 *DurationSeconds*，则过期时间（秒）将从 *WebIdentityToken* 中获取。
+凭据有效期，单位为秒。取值范围为 900 秒（15 分钟）至 43200 秒（12 小时）。超出范围的值会以类型化错误失败；不存在通用七天例外。默认值为 3600 秒，省略 *DurationSeconds* 时也为 3600 秒，ID token 的剩余有效期不会提高默认值。
 
 | 参数 | 值 |
 | :-- | :-- |
 | *类型* | *Integer* |
-| *有效范围* | *最小值为 900，最大值为 604800。* |
+| *有效范围* | *最小值为 900，最大值为 43200。* |
 | *是否必需* | *否* |
 
 ### Policy {#policy}
@@ -111,7 +111,7 @@ export OPENSTOR_IDENTITY_OPENID_CONFIG_URL=https://accounts.google.com/.well-kno
 export OPENSTOR_IDENTITY_OPENID_CLIENT_ID="843351d4-1080-11ea-aa20-271ecba3924a"
 # Optional: Allow to specify the requested OpenID scopes (OpenID only requires the `openid` scope)
 #export OPENSTOR_IDENTITY_OPENID_SCOPES="openid,profile,email"
-openstor server /mnt/export
+openstor server --address "127.0.0.1:9000" --console-address "127.0.0.1:9001" /mnt/export
 ```
 
 或使用 `openstor-cli` 查看配置：
@@ -157,11 +157,11 @@ $ go run web-identity.go -cid 204367807228-ok7601k6gj1pgge7m09h7d79co8p35xx.apps
 - 获取后，将 JWT `id_token` 发送至 STS 端点（即 OpenStor）以换取临时凭据。
 - 成功获取后，临时凭据将显示在浏览器中。
 
-## 使用 OpenStor Dashboard OIDC 进行浏览器访问 {#browser-access-with-openstor-dashboard-oidc}
+## 使用内嵌 OpenStor Console OIDC 进行浏览器访问 {#browser-access-with-embedded-openstor-console-oidc}
 
-服务端不提供内置的 OpenID 登录页面或内置 Web UI。浏览器访问使用位于 [openstor/dashboard](https://github.com/openstor/dashboard) 仓库中的独立 [OpenStor Dashboard](/topics/zh-cn-dashboard/)（`dashboard` 二进制、`ghcr.io/openstor/dashboard` 镜像），并启用 `--auth-mode oidc`。管理员需配置 Dashboard 的固定 HTTPS 颁发者（issuer）/客户端 ID、`--public-url` 浏览器 HTTPS 源与 `<public-url>/api/oidc/callback` 回调地址、浏览器 TLS 证书/私钥，以及具备独立 CA 信任的实际 S3/Admin HTTPS URL。请将 Dashboard 的回调地址注册到 IdP 中。每个浏览器会话均使用对应用户自身的 STS 凭据和服务端策略，不共用共享管理员身份。Dashboard 不读取 CLI 别名或 CLI 配置，且 OIDC IAM 管理保持只读。
+服务端在可选 `--console-address` 管理监听器上提供一套原生 OIDC 浏览器流程，不存在独立浏览器服务。通过 `identity_openid` 配置提供商，将 `OPENSTOR_CONSOLE_PUBLIC_URL` 设为固定的 Console/Admin 公共源，将 `OPENSTOR_CONSOLE_S3_PUBLIC_URL` 设为浏览器可达的 S3/STS 源，并将 `<OPENSTOR_CONSOLE_PUBLIC_URL>/openstor/console/api/oidc/callback` 注册到身份提供商。若提供商支持 OIDC Back-Channel Logout 1.0，还应注册 `<OPENSTOR_CONSOLE_PUBLIC_URL>/openstor/console/api/oidc/backchannel-logout/{provider}`。每个浏览器会话均使用对应用户自身的短期 STS 凭据与服务端策略，不共用管理员身份。
 
-服务端的 STS 端点仍然需要 OpenID 配置。请使用具备管理授权的 OpenStor CLI 别名（如果服务端启用了 `--admin-address`，则使用其独立的 `--admin-url`）进行配置，并在应用配置后重启 OpenStor：
+服务端的 STS 端点仍然需要 OpenID 配置。请使用具备管理授权的 OpenStor CLI 别名（其独立的 `--admin-url` 指向 `--console-address` 管理监听器，使用私有 CA 时分别设置 `--ca`/`--admin-ca` 或 `caFile`/`adminCAFile`，详见 [CLI 端点 TLS 指南](/topics/zh-cn-cli-sdk/#cli-endpoint-ca)）进行配置，并在应用配置后重启 OpenStor：
 
 ```
 openstor-cli admin config set myopenstor identity_openid config_url="<CONFIG_URL>" client_id="<client_identifier>"
@@ -177,7 +177,7 @@ Keycloak 的示例 URL 如下：
 
 身份提供商返回的 JWT 令牌必须包含用于策略的自定义声明（claim），这是在 OpenStor 中创建 STS 用户所必需的。该自定义声明（claim）的名称可以是 `policy` 或 `<NAMESPACE_PREFIX>policy`。如果没有命名空间前缀，则可以忽略 `claim_prefix`。例如，如果自定义声明（claim）名称为 `https://min.io/policy`，则应将 `claim_prefix` 设置为 `https://min.io/`。
 
-前文介绍的示例应用与 STS API 流程与 OpenStor Dashboard 的浏览器登录相互独立。切勿将示例应用的回调 URL 用作 Dashboard 的回调地址，也不要假定其 HTTP IdP 示例满足 Dashboard 的 HTTPS 要求。
+浏览器流程使用授权码与 PKCE S256、state、nonce、精确重定向匹配以及一次性限时事务。服务端交换授权码、验证 ID token，并通过 fragment 一次性返回临时凭据集，浏览器立即使用 `history.replaceState` 移除该片段。原始 ID/refresh token 与客户端密钥绝不进入浏览器存储。前文示例应用与 STS API 流程独立于 Console 浏览器流程；切勿将示例应用回调 URL 用作 Console 回调。
 
 ## 进一步探索 {#explore-further}
 

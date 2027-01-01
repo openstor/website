@@ -3,7 +3,7 @@ title = "Kubernetes Helm Chart"
 description = "使用命名空间级 OpenStor Helm Chart 在 Kubernetes 上安装和运维 OpenStor：拓扑、服务器池、存储、TLS、域名访问、升级与迁移。"
 +++
 
-[OpenStor Charts](https://github.com/openstor/charts) 仓库为 OpenStor 服务端提供了命名空间级 Helm Chart。它部署一个 StatefulSet、一个用于提供稳定 Pod DNS 的 Headless Service、一个客户端 Service，以及一个可选的 PodDisruptionBudget。它不是 Kubernetes Operator，不定义任何 CRD，也不会创建存储桶、用户或策略。
+[OpenStor Charts](https://github.com/openstor/charts) 仓库为 OpenStor 服务端提供了命名空间级 Helm Chart。它部署一个 StatefulSet、一个用于提供稳定 Pod DNS 的 Headless Service、一个 S3 客户端 Service，以及可选的 Console Service、Ingress 与 PodDisruptionBudget。可选的 Admin + Console 管理监听器运行在同一个服务端容器内；不存在独立的浏览器应用或引导任务。它不是 Kubernetes Operator，不定义任何 CRD，也不会创建存储桶、用户或策略。
 
 ## 前提条件
 
@@ -115,6 +115,116 @@ tls:
 
 每个 Pod 都需要对其 Pod DNS 名称有效的证书，通常是对该 release 的 Headless Service 域名签发的通配符证书。如需对外提供虚拟主机风格访问，面向客户端的证书必须覆盖存储桶主机名（通常为 `*.example.com`）；注意通配符证书不覆盖多级标签存储桶名（例如 `a.b.example.com`）。
 
+OpenStor 服务端没有原生 ACME/autocert 实现，仅从 `--certs-dir` 读取证书文件（`public.crt`、`private.key`，可选 `CAs/`）。因此 Chart 支持可选的 cert-manager 集成来签发和轮换证书。`selfSigned` 是唯一由 Chart 管理的模式；公共 ACME 证书在外部 Gateway/Ingress 终结，不在内部 StatefulSet Pod 上签发。
+
+### cert-manager
+
+cert-manager 集成默认禁用，要求集群中存在 cert-manager CRD 且 `tls.enabled: true`，并与 `tls.existingSecret` 互斥。Chart 保持命名空间级，只创建命名空间级的 `Issuer` 与 `Certificate` 资源。如需引用已有的 `Issuer` 或 `ClusterIssuer`，设置 `tls.certManager.issuerRef.name` 与 `kind`；此时 Chart 只渲染服务端 `Certificate`。当 Console 使用该证书进行直连 TLS 时，请在 `dnsNames` 中包含 Console Service 或公共 DNS 名称。
+
+cert-manager 会写入 `tls.crt`、`tls.key` 以及可选的 `ca.crt`。Chart 将 `tls.crt` 投影为 `public.crt`、`tls.key` 投影为 `private.key`，并在存在时将 `ca.crt` 挂载到 `/etc/openstor/certs/CAs`。现有的 `tls.existingSecret` 路径保持不变。
+
+使用 Chart 管理 CA 的自签名配置：
+
+```yaml
+tls:
+  enabled: true
+  certManager:
+    enabled: true
+    mode: selfSigned
+    certificate:
+      dnsNames:
+        - openstor-openstor.openstor.svc.cluster.local
+        - openstor-openstor-console.openstor.svc.cluster.local
+        - openstor-openstor-headless.openstor.svc.cluster.local
+        - "*.openstor-openstor-headless.openstor.svc.cluster.local"
+```
+
+该模式会创建 `SelfSigned` Issuer、CA `Certificate`/Secret、CA `Issuer` 以及服务端 `Certificate`。`ca.crt` 会挂载到 `CAs/` 供节点间信任；直连客户端必须信任服务端 Secret 或 CA Secret（默认 `<release>-openstor-ca`）中的 `ca.crt`。
+
+如需使用已有的内部签发者，请在 `mode: selfSigned` 下设置 `issuerRef`；此时 Chart 只渲染服务端 `Certificate`：
+
+```yaml
+tls:
+  enabled: true
+  certManager:
+    enabled: true
+    mode: selfSigned
+    issuerRef:
+      name: internal-ca
+      kind: ClusterIssuer
+    certificate:
+      dnsNames:
+        - openstor-openstor.openstor.svc.cluster.local
+        - openstor-openstor-console.openstor.svc.cluster.local
+        - "*.openstor-openstor-headless.openstor.svc.cluster.local"
+```
+
+以下情况会故障关闭：启用 cert-manager 但 `tls.enabled` 为 false；同时设置 `tls.existingSecret` 与 cert-manager；模式不是 `selfSigned`；`dnsNames` 为空；或禁用自签名签发者创建但未设置 `issuerRef.name`。
+
+## Admin 与 Console
+
+设置 `console.enabled=true` 会为 OpenStor 容器添加 `--console-address :9001`。这个原生管理监听器提供 Admin API 与内嵌 [OpenStor Console](/topics/zh-cn-dashboard/) UI/API；S3 监听器与 S3 Service 不提供二者。Root、已启用的原生 IAM 用户与 OIDC 用户按各自服务端权限登录。不需要 IAM 引导任务。
+
+Chart 会创建 `<fullname>-console`，并始终只选择 `statefulset.kubernetes.io/pod-name: <fullname>-0`（包括单 Pod 部署）。这为分布式部署提供唯一确定的管理端点。OIDC 事务与节点本地管理任务需要这个固定端点。Ingress 会话亲和性不会创建分布式会话状态，不能替代 pod-0 Service。
+
+启用 Console 时必须同时设置 `console.publicURL` 与 `console.s3PublicURL`。`publicURL` 是浏览器访问 Admin API 与 Console 的稳定源；`s3PublicURL` 是稳定的浏览器直连的 S3/STS 源，也用于预签名分享链接。浏览器必须能够直接访问这两个源；不得让服务端通过通配符监听地址或 Pod IP 推导它们。
+
+### 使用稳定浏览器源的直连 TLS
+
+直连 HTTPS 时，使用已有证书 Secret 或内部自签名 CA 启用 `tls`。Chart 会把同一个已挂载证书目录通过 `--console-certs-dir` 传给管理监听器。证书 SAN 必须同时覆盖两个面向浏览器的主机名以及 S3、Console 和 Pod DNS 名称。以下完整示例使用 Chart 管理的内部 CA：
+
+```yaml
+auth:
+  existingSecret: openstor-root
+console:
+  enabled: true
+  publicURL: https://console.example.com
+  s3PublicURL: https://s3.example.com
+tls:
+  enabled: true
+  certManager:
+    enabled: true
+    mode: selfSigned
+    certificate:
+      dnsNames:
+        - console.example.com
+        - s3.example.com
+        - openstor-openstor.openstor.svc.cluster.local
+        - openstor-openstor-console.openstor.svc.cluster.local
+        - openstor-openstor-headless.openstor.svc.cluster.local
+        - "*.openstor-openstor-headless.openstor.svc.cluster.local"
+```
+
+将 `console.example.com` 直接路由到 Console Service，将 `s3.example.com` 直接路由到 S3 Service。浏览器必须信任此内部 CA。如果改用 `tls.existingSecret`，其证书也必须包含相同的匹配 SAN。
+
+### 在 Gateway/Ingress 终结公共 TLS
+
+若在 Gateway/Ingress 终结公共 TLS，只有在所有受信任代理源地址均明确列出时才允许内部 Console 为明文。S3/STS 源仍必须直接暴露给浏览器，并使用与 `s3PublicURL` 匹配的证书：
+
+```yaml
+console:
+  enabled: true
+  publicURL: https://console.example.com
+  s3PublicURL: https://s3.example.com
+  trustedProxies:
+    - 10.0.0.0/8
+    - fd00::/8
+  ingress:
+    enabled: true
+    className: nginx
+    hosts:
+      - host: console.example.com
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: console-public-tls
+        hosts:
+          - console.example.com
+```
+
+`publicURL` 设置 `OPENSTOR_CONSOLE_PUBLIC_URL`，`s3PublicURL` 设置 `OPENSTOR_CONSOLE_S3_PUBLIC_URL`，用于浏览器直连的 S3/STS 请求与预签名分享，`trustedProxies` 设置 `OPENSTOR_CONSOLE_TRUSTED_PROXIES`。`sessionDuration` 设置 `OPENSTOR_CONSOLE_SESSION_DURATION`（默认 `3600` 秒，允许范围 `900`–`43200`），`maxSessionsPerParent` 设置 `OPENSTOR_IAM_MAX_SESSIONS_PER_PARENT`（默认 `64`，允许范围 `1`–`1024`）。代理必须发送且仅发送一个 `X-Forwarded-Proto: https` 并保留配置的公共主机（或发送一个匹配的 `X-Forwarded-Host`）。明文非环回 Console 在缺少受信任代理与 HTTPS 公共 URL 时会故障关闭。任何非环回暴露前都应使用非默认 root 凭据。`console.service` 控制专用 Service 类型、端口与注解；`console.ingress` 可选地渲染指向该 pod-0 Service 的 Ingress。管理监听器独立于 S3 端口，不挂载 S3 CORS 中间件，也不提供 `/crossdomain.xml`。
+
 ## 访问与服务
 
 - **客户端 Service：** 位于命名空间内的 `<release>-openstor`，类型为 `service.type`（默认 `ClusterIP`），端口为 `service.port`（默认 `9000`）。
@@ -129,7 +239,7 @@ tls:
 - `Host: bucket.example.com`、`GET /object` 使用虚拟主机风格：从 Host 前缀提取存储桶名，从路径提取对象名。
 - Host 不匹配 `.<domain>` 的请求（例如集群 Service 名称或负载均衡器地址）继续使用路径风格 `Host/bucket/object`。
 
-支持以逗号分隔配置多个域名，但存在重叠后缀的配置会在启动时被拒绝。虚拟主机风格访问仍需要指向 Ingress 或负载均衡器的 `*.example.com` 通配符 DNS 记录以及匹配的证书；本 Chart 不会创建 DNS 记录或 Ingress 资源。
+支持以逗号分隔配置多个域名，但存在重叠后缀的配置会在启动时被拒绝。虚拟主机风格访问仍需要指向 Ingress 或负载均衡器的 `*.example.com` 通配符 DNS 记录以及匹配的证书；本 Chart 不会创建 DNS 记录或 S3 Ingress（可选的 `console.ingress` 只发布 Console Service）。
 
 ## Values 参数参考
 
@@ -147,6 +257,21 @@ tls:
 | `server.domain` | 可选的 `OPENSTOR_DOMAIN` 值 | `""` |
 | `server.extraArgs` | 位于端点参数之前的额外服务端启动参数 | `[]` |
 | `server.extraEnv` | 额外的容器环境变量条目 | `[]` |
+| `console.enabled` | 启用原生 Admin + Console 管理监听器 | `false` |
+| `console.port` | 管理监听器端口 | `9001` |
+| `console.publicURL` | **启用时必填**，稳定的 HTTPS（`https://`）浏览器 Console/Admin 源（`OPENSTOR_CONSOLE_PUBLIC_URL`） | `""` |
+| `console.s3PublicURL` | **启用时必填**，HTTPS（`https://`）浏览器直连的 S3/STS 源，也用于预签名链接（`OPENSTOR_CONSOLE_S3_PUBLIC_URL`） | `""` |
+| `console.trustedProxies` | 受信任代理的完整 IP/CIDR 列表（`OPENSTOR_CONSOLE_TRUSTED_PROXIES`） | `[]` |
+| `console.sessionDuration` | 默认会话有效期（秒，`900`–`43200`） | `3600` |
+| `console.maxSessionsPerParent` | 每个父身份最大活跃临时凭据数（`1`–`1024`） | `64` |
+| `console.service.type` | 专用 pod-0 Console Service 类型 | `ClusterIP` |
+| `console.service.port` | 专用 pod-0 Console Service 端口 | `9001` |
+| `console.service.annotations` | Console Service 注解 | `{}` |
+| `console.ingress.enabled` | 渲染指向 pod-0 Console Service 的 Ingress | `false` |
+| `console.ingress.className` | Ingress 类名 | `""` |
+| `console.ingress.annotations` | Ingress 注解 | `{}` |
+| `console.ingress.hosts` | 启用 Ingress 时必填的非空主机/路径规则 | `[]` |
+| `console.ingress.tls` | Ingress TLS 条目 | `[]` |
 | `persistence.enabled` | 使用 PVC 而非 `emptyDir` | `true` |
 | `persistence.storageClass` | 硬盘 PVC 所用的 StorageClass | `""` |
 | `persistence.accessModes` | PVC 访问模式 | `["ReadWriteOnce"]` |
@@ -154,6 +279,22 @@ tls:
 | `persistence.mountPath` | 硬盘挂载基础路径 | `/data` |
 | `tls.enabled` | 启用 TLS | `false` |
 | `tls.existingSecret` | 包含 `public.crt` 和 `private.key` 的 Secret | `""` |
+| `tls.certManager.enabled` | 使用 cert-manager 签发/管理 TLS Secret（需 `tls.enabled`） | `false` |
+| `tls.certManager.mode` | Chart 管理的证书模式；仅支持 `selfSigned` | `selfSigned` |
+| `tls.certManager.certificate.name`、`tls.certManager.certificate.secretName` | 服务端 `Certificate` 与 Secret 名称（默认 `<fullname>-tls`） | `""` |
+| `tls.certManager.certificate.dnsNames` | 服务端/Console 证书的显式 DNS SAN | `[]` |
+| `tls.certManager.certificate.ipAddresses`、`tls.certManager.certificate.commonName` | 服务端证书可选 IP SAN 与 Common Name | `[]` / `""` |
+| `tls.certManager.certificate.duration` | 服务端证书有效期 | `2160h` |
+| `tls.certManager.certificate.renewBefore` | 服务端证书续期窗口 | `360h` |
+| `tls.certManager.certificate.privateKey`、`tls.certManager.certificate.secretTemplate` | 可选的 cert-manager `privateKey` 与 `secretTemplate` 透传配置 | `{}` |
+| `tls.certManager.issuerRef.name` | 引用已有 `Issuer`/`ClusterIssuer` 而非创建 | `""` |
+| `tls.certManager.issuerRef.kind` | 引用的 issuer 类型（`Issuer` 或 `ClusterIssuer`） | `Issuer` |
+| `tls.certManager.issuerRef.group` | 引用的 issuer API 组 | `cert-manager.io` |
+| `tls.certManager.selfSigned.createIssuer` | 创建 Chart 管理的 `SelfSigned` CA 签发链 | `true` |
+| `tls.certManager.selfSigned.issuerName`、`tls.certManager.selfSigned.caIssuerName` | 自签名 `Issuer` 与 CA `Issuer` 的可选自定义名称 | `""` |
+| `tls.certManager.selfSigned.ca.name`、`secretName`、`commonName` | 自签名 CA `Certificate`/Secret/CN 可选覆盖 | `""` |
+| `tls.certManager.selfSigned.ca.duration` | 自签名 CA 证书有效期 | `87600h` |
+| `tls.certManager.selfSigned.ca.renewBefore`、`privateKey` | 可选 CA 续期窗口与 `privateKey` 透传配置 | `""` / `{}` |
 | `service.type` | 客户端 Service 类型 | `ClusterIP` |
 | `service.port` | 客户端 Service 端口 | `9000` |
 | `service.annotations` | 客户端 Service 注解 | `{}` |

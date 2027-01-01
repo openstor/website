@@ -3,9 +3,9 @@ title = "OpenStor Docker Quickstart Guide"
 description = "Install Docker Engine or Docker Desktop with Linux containers enabled. OpenStor's published container images are Linux images, including when run from macOS or Windows. The..."
 +++
 
-## Full-stack server and Dashboard
+## Server with the embedded Console
 
-To start the OpenStor server and the standalone HTTPS [OpenStor Dashboard](/topics/dashboard/) together with one command, use the [Docker Compose full-stack quickstart](/topics/quickstart/). It generates a local development CA, provisions a dedicated dashboard IAM user, and publishes HTTPS S3 (`https://localhost:9444`), Admin (`https://localhost:9445`), and Dashboard (`https://localhost:9443`) on `127.0.0.1` only. The `docker run` example below starts only the server; browser access always uses the independent Dashboard over HTTPS.
+To start one OpenStor server container with the embedded HTTPS [OpenStor Console](/topics/dashboard/) and a dedicated Console IAM user, use the [Docker Compose quickstart](/topics/quickstart/). It generates a local development CA and publishes HTTPS S3/STS (`https://localhost:9444`) and the native management listener (`https://localhost:9445`) on `127.0.0.1` only. The embedded Console is served at `https://localhost:9445/openstor/console/`; there is no separate Dashboard service or image. The `docker run` examples below start the same server image with the management listener enabled.
 
 ## Prerequisites and images
 
@@ -17,7 +17,7 @@ OpenStor images are published only to the GitHub Container Registry (GHCR):
 docker pull ghcr.io/openstor/openstor:latest
 ```
 
-The examples use `ghcr.io/openstor/openstor:latest` for local evaluation. For deployments, select a reviewed release tag or digest; see [release verification](/topics/releasing/#4-verify-before-announcing).
+The examples use `ghcr.io/openstor/openstor:latest` for local evaluation. For deployments, select a reviewed release tag or digest; see [release verification](/topics/releasing/#5-verify-artifacts).
 
 ## Start a persistent local server
 
@@ -34,8 +34,10 @@ docker volume create openstor-data
 docker run -d --name openstor \
   -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 \
   -e OPENSTOR_ROOT_USER -e OPENSTOR_ROOT_PASSWORD \
+  -e OPENSTOR_CONSOLE_PUBLIC_URL=http://127.0.0.1:9001 \
+  -e OPENSTOR_CONSOLE_S3_PUBLIC_URL=http://127.0.0.1:9000 \
   --mount source=openstor-data,target=/data \
-  ghcr.io/openstor/openstor:latest server --admin-address ":9001" /data
+  ghcr.io/openstor/openstor:latest server --console-address ":9001" /data
 ```
 
 ### Windows PowerShell 7.1 or newer
@@ -50,11 +52,13 @@ docker volume create openstor-data
 docker run -d --name openstor `
   -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 `
   -e OPENSTOR_ROOT_USER -e OPENSTOR_ROOT_PASSWORD `
+  -e OPENSTOR_CONSOLE_PUBLIC_URL=http://127.0.0.1:9001 `
+  -e OPENSTOR_CONSOLE_S3_PUBLIC_URL=http://127.0.0.1:9000 `
   --mount source=openstor-data,target=/data `
-  ghcr.io/openstor/openstor:latest server --admin-address ":9001" /data
+  ghcr.io/openstor/openstor:latest server --console-address ":9001" /data
 ```
 
-The S3 endpoint is <http://127.0.0.1:9000> and the Admin endpoint is <http://127.0.0.1:9001>. [Verify an upload and download](https://github.com/openstor/openstor/blob/main/README.md#verify) with OpenStor CLI using the configured credentials; its alias can store both endpoints. The Admin endpoint is an Admin API listener configured with `--admin-address` (and optional `--admin-certs-dir`), not a browser UI; the server has no embedded web UI. Browser access uses the standalone [OpenStor Dashboard](/topics/dashboard/) over HTTPS in its own independent listener. Preserve S3/Admin ports, proxy mappings, and separate CA settings when connecting.
+The S3/STS endpoint is <http://127.0.0.1:9000> and the native management listener is <http://127.0.0.1:9001>. [Verify an upload and download](https://github.com/openstor/openstor/blob/main/README.md#verify) with OpenStor CLI using the configured credentials; its alias can store both endpoints. The management listener is configured with `--console-address` (and optional `--console-certs-dir`) and serves the Admin API plus the embedded Console at `/openstor/console/`. Set `OPENSTOR_CONSOLE_PUBLIC_URL` and `OPENSTOR_CONSOLE_S3_PUBLIC_URL` to the browser-reachable origins; HTTP is allowed only when both endpoints are literal loopback URLs. Preserve S3/Console ports and proxy mappings when connecting. Configure S3 and Admin CA trust independently with `--ca`/`caFile` and `--admin-ca`/`adminCAFile`; selected CA material fails closed and the endpoints never implicitly inherit trust from each other, as described in the [CLI endpoint TLS guidance](/topics/cli-sdk/#cli-endpoint-ca).
 
 The named volume survives container removal. Recreating the container requires the same volume and credentials. For disposable testing, omit `--mount` and use `--rm` without `-d`; Docker removes the anonymous data volume when that container is removed. Use a separate container name and free ports if another instance is running.
 
@@ -80,8 +84,10 @@ docker service create --name openstor \
   --secret openstor-root-user --secret openstor-root-password \
   --env OPENSTOR_ROOT_USER_FILE=/run/secrets/openstor-root-user \
   --env OPENSTOR_ROOT_PASSWORD_FILE=/run/secrets/openstor-root-password \
+  --env OPENSTOR_CONSOLE_PUBLIC_URL=http://127.0.0.1:9001 \
+  --env OPENSTOR_CONSOLE_S3_PUBLIC_URL=http://127.0.0.1:9000 \
   --mount type=volume,source=openstor-data,target=/data \
-  ghcr.io/openstor/openstor:latest server --admin-address ":9001" /data
+  ghcr.io/openstor/openstor:latest server --console-address ":9001" /data
 ```
 
 Read [Docker's Swarm secrets guide](https://docs.docker.com/engine/swarm/secrets/) for the secret lifecycle. This example is not a distributed storage deployment. A local volume belongs to one node; account for scheduling and storage placement before rescheduling a service. Follow [distributed deployment](/topics/distributed/) and [erasure coding](/topics/erasure/) for storage topology.

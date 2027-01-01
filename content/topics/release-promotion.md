@@ -1,6 +1,6 @@
 +++
 title = "Staged publication and stable promotion"
-description = "The tag build, release.yml, accepts an existing timestamp tag and requires successful main CI for its exact commit. Draft preparation, accepted publication and stable promotion..."
+description = "The tag build, release.yml, accepts an existing timestamp tag and requires successful main CI for its exact commit. Draft preparation, verified publication and stable promotion are separate operations with pinned SDK, kits and Console asset provenance."
 +++
 
 The tag build, `release.yml`, accepts an existing timestamp tag and requires
@@ -14,24 +14,29 @@ and stable promotion are separate operations:
 3. Pull/run the GHCR image by digest and execute the existing real S3 startup,
    create/put/get/delete probe. This runtime smoke test covers Linux amd64; other
    release architectures are cross-compiled, not claimed to have been booted.
-4. Record the source commit, tested SDK and kits commits, and registry digests
-   in `release-manifest.json`, upload assets to a stable draft and
-   download/compare every asset. Stop at the draft. Fixed-version images may
-   already be public; this is not an RC or a guarantee of private distribution.
-5. Prepare stable drafts and immutable version images for the same tag in
-   `openstor/dashboard`, `openstor/openstor-cli` and `openstor/openstor`, then
-   run official `openstor/dashboard` main `triple-release-acceptance.yml`.
-   Review the successful run, unchanged asset/program/image identities, all six
-   platform image manifests, identical SDK pseudo-version pins, recorded tested
-   SDK and kits commits, required profiles, explicit OIDC/browser decision, and
-   attestation SHA-256. Local execution reports cannot substitute for that
-   official run.
-6. Manually run `publish-release.yml` on `main` in the fixed order
-   `dashboard -> openstor-cli -> openstor` with the existing `tag`,
-   `acceptance_run_id` and `attestation_sha256`. It checks that all three drafts
-   are unchanged, that earlier repositories in the order are published and later
-   ones remain drafts, then publishes without rebuilding, replacing assets or
-   moving GitHub latest.
+4. Resolve the pinned Console static asset version/URL/SHA-256, validate the
+   SHA-256, safe archive members, expected files, and `index.html`, and embed the
+   same asset identity in every platform build. Record the Console source commit,
+   source tag, and asset SHA-256 alongside the source commit, tested SDK and kits
+   commits, and registry digests in `release-manifest.json`. Include applicable
+   licenses, `NOTICE`, `CREDITS`, SBOM, and provenance. Upload assets to a stable
+   draft and download/compare every asset. Stop at the draft. Fixed-version images
+   may already be public; this is not an RC or a guarantee of private
+   distribution.
+5. OpenStor and `openstor-cli` retain their own application release flows. The
+   Console static asset is build input and release provenance for OpenStor, not a
+   separate runtime service, image, deployment, or third application release.
+   There is no cross-repository draft publication gate; each application validates
+   and publishes its own recorded manifest, source commit, dependency pins, and
+   image digests.
+6. Publish the verified draft by running **Publish verified draft release**
+   (`publish-release.yml`) on `main` with the tag as its only input (`tag`). It
+   executes `buildscripts/release-candidate.py` with `--publish` to verify the
+   downloaded draft's exact asset inventory and SHA-256 checksums, SPDX SBOM and
+   unsigned SLSA provenance binding to the tag, `source_sha`, tested SDK/kits
+   commits and pinned Console digest, remote Git tag resolution to `source_sha`,
+   and GHCR image digest, then marks the unchanged release published with
+   `draft=false` and `latest=false`. Never promote a release that is still a draft.
 7. Separately run `Stable release promotion`, under a repository-wide concurrency group.
    It reads all published-release API pages, ignores drafts/prereleases, compares
    valid timestamp tags, checks the current tag commit and each registry digest,
@@ -42,18 +47,28 @@ and stable promotion are separate operations:
 
 `openstor-sdk` and `openstor-kits` are internal libraries without independent
 release tags, artifacts, images, or release workflows; CI on `main` is their
-release gate. Applications pin the tested commits with Go commit pseudo-versions
-in `go.mod` and record the tested SDK and kits commits in their release evidence
-and manifests. Dependency pins and `go.sum` must be verified from a fresh empty
-`GOMODCACHE` against the module proxy. Application releases keep immutable
-`RELEASE.YYYY-MM-DDTHH-MM-SSZ` timestamp tags and never use SemVer product
-versions; the SDK module path remains `github.com/openstor/openstor-sdk/v8`.
+release gate. Applications (`openstor` and `openstor-cli`) pin the tested commits
+with Go commit pseudo-versions in `go.mod` and record the tested SDK and kits
+commits in their release evidence and manifests. Dependency pins and `go.sum`
+must be verified from a fresh empty `GOMODCACHE` against the module proxy.
+Application releases keep immutable `RELEASE.YYYY-MM-DDTHH-MM-SSZ` timestamp tags
+and never use SemVer product versions; the SDK module path remains
+`github.com/openstor/openstor-sdk/v8`.
+
+The Console frontend is derived from RustFS Console `v0.1.52` commit
+`dea797f2e4e38a1295a9612aef96d7b9d3dacda7` and packaged as
+`openstor-console-<tag>.zip` with license/provenance records. OpenStor build
+inputs pin its version, URL, and SHA-256; no floating latest asset is allowed.
+The release manifest and evidence record the Console source commit, tag, and
+asset SHA-256, and every platform build uses the same asset. Console requires an
+immutable source/static-asset tag for `openstor-console-<tag>.zip`, but has no
+runtime image or deployment and no ordered third-application publication gate.
 
 ## Publication and promotion share one critical section
 
 The draft workflow's **release job**, manual publication and the entire
 `Stable release promotion` workflow use the literal concurrency group
-`openstor-cli-stable-promotion`. Promotion holds it before
+`openstor-stable-promotion`. Promotion holds it before
 reading the published-release list and keeps it through version-digest checks,
 registry alias writes, and the GitHub latest update. A mere extra read immediately
 before writing would still leave a check-to-use race; the shared lock prevents
@@ -89,11 +104,12 @@ failed image smoke test after pushing, requires investigation and normally a NEW
 tag: the workflow deliberately does not guess whether pre-existing version images
 are safe to overwrite. Expired build-job artifacts do not authorize rebuilding
 over partially published version tags. If a verified draft is unchanged,
-acceptance or publication can be retried without rebuilding. Changed accepted
-bytes require a new release identity and fresh acceptance; never edit the
-attestation or relax validation to match the changed draft.
-For failed or expired acceptance, preserve its reports and dispatch a fresh
-official manual run with a new run ID; do not overwrite an old attestation.
+publication can be retried by re-running **Publish verified draft release**
+(`publish-release.yml`) on `main` with the same tag; it re-downloads and re-verifies
+the draft without rebuilding. If draft asset bytes are changed before publication,
+re-run staging verification and confirm checksums and evidence match before
+publishing; never relax validation to match changed bytes. Published releases are
+never modified to adopt new bytes.
 
 ## Boundaries
 
@@ -106,10 +122,9 @@ before adopting this protocol. A full concurrency queue or a manually cancelled
 job still requires an explicit retry; check the run status before proceeding.
 Legacy releases without a manifest are refused, not silently adopted. Historical
 non-timestamp tags are not included in the timestamp version-order comparison.
-The manifest is an identity record, not a signature. The official acceptance
-JSON and its independently reviewed hash bind the runtime evidence to the
-accepted bytes; they are not a new Cosign/Sigstore signature or a guarantee for
-every cross-compiled platform. Review the
-[triple draft gate](https://github.com/openstor/dashboard/blob/main/docs/releasing.md)
-and the [release guide](/topics/releasing/) for access requirements and manual inputs.
-No registry or release mutations are performed by the PR regression tests.
+The manifest is an identity record, not a signature. Checksums, the SPDX SBOM and
+the unsigned in-toto/SLSA provenance statement bind artifact digests to the
+source commit and dependency pins; they are not a Cosign/Sigstore signature or a
+guarantee for every cross-compiled platform. Review the [release guide](/topics/releasing/) for
+access requirements and manual inputs. No registry or release mutations are
+performed by the PR regression tests.

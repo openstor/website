@@ -5,7 +5,7 @@ description = "Docker Compose allows defining and running single host, multi-con
 
 Docker Compose allows defining and running single host, multi-container Docker applications.
 
-For a local-development full-stack server plus [OpenStor Dashboard](/topics/dashboard/) stack with HTTPS S3/Admin endpoints, a generated development CA, and dashboard IAM provisioning, use the [Docker Compose full-stack quickstart](/topics/quickstart/). The distributed example below starts only OpenStor server instances behind Nginx.
+For a local-development OpenStor server with the embedded [OpenStor Console](/topics/dashboard/), HTTPS S3/STS and management endpoints, a generated development CA, and Console IAM provisioning, use the [Docker Compose quickstart](/topics/quickstart/). The distributed example below starts OpenStor server instances behind Nginx.
 
 With Compose, you use a Compose file to configure OpenStor services. Then, using a single command, you can create and launch all the Distributed OpenStor instances from your configuration. Distributed OpenStor instances will be deployed in multiple containers on the same host. This is a great way to set up development, testing, and staging environments, based on Distributed OpenStor.
 
@@ -38,7 +38,7 @@ docker-compose.exe pull
 docker-compose.exe up
 ```
 
-The example exposes the S3 endpoint at `http://127.0.0.1:9000`, with four OpenStor server instances behind Nginx. Verify access with [OpenStor CLI](https://github.com/openstor/openstor-cli#readme). Browser access uses the standalone [OpenStor Dashboard](/topics/dashboard/) over HTTPS, not this S3 port; the server has no embedded web UI. If your deployment separates Admin traffic with `--admin-address` (and optional `--admin-certs-dir`), preserve its proxy mapping and configure OpenStor CLI's actual S3/Admin URLs and independent CA settings. The Admin listener is not a browser UI.
+The example publishes Nginx port `9000` on all host interfaces by default (`"9000:9000"`, reachable locally at `http://127.0.0.1:9000`), load-balancing S3 across four OpenStor server instances, and enables `--console-address ":9001"` on every server so the embedded [OpenStor Console](/topics/dashboard/) is available by default at `http://127.0.0.1:9001/openstor/console/`. Only `openstor1` publishes the management listener to host loopback (`127.0.0.1:9001:9001`), giving browser sessions, OIDC transactions, and Admin API calls one fixed management endpoint while S3 traffic keeps the Nginx load-balanced topology. Change the Nginx port mapping to `"127.0.0.1:9000:9000"` if you want S3 bound to host loopback only. The default `OPENSTOR_CONSOLE_PUBLIC_URL` and `OPENSTOR_CONSOLE_S3_PUBLIC_URL` are the matching literal loopback origins; override both with HTTPS origins and configure trusted proxies or direct TLS when exposing the Console beyond local loopback. Verify access with [OpenStor CLI](https://github.com/openstor/openstor-cli#readme); configure its actual S3/Admin URLs and independent CA settings when ports, TLS, or proxies differ.
 
 ### Notes
 

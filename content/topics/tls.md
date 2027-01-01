@@ -24,7 +24,7 @@ Copy the existing private key and public certificate to the `certs` directory. T
 
 **Note:**
 * Location of custom certs directory can be specified using `--certs-dir` command line option.
-* When the Admin API uses a separate listener via `--admin-address`, `--admin-certs-dir` can supply that listener with its own certificate directory. It requires `--admin-address` and must contain `public.crt` and `private.key`; if it matches `--certs-dir`, the Admin listener reuses the S3 TLS keypair.
+* When the native management listener (Admin API, embedded Console, OIDC routes, and runtime bootstrap) uses `--console-address`, `--console-certs-dir` can supply that listener with its own certificate directory. It requires `--console-address` and must contain `public.crt` and `private.key`; if it matches `--certs-dir`, the management listener reuses the S3 TLS keypair.
 * Inside the `certs` directory, the private key must by named `private.key` and the public key must be named `public.crt`.
 * A certificate signed by a CA contains information about the issued identity (e.g. name, expiry, public key) and any intermediate certificates. The root CA is not included.
 
@@ -234,6 +234,20 @@ certtool.exe --generate-self-signed --load-privkey private.key --template cert.c
 OpenStor can connect to other servers, including OpenStor nodes or other server types such as deployed administration or replication services. If these servers use certificates that were not registered with a known CA, add trust for these certificates to OpenStor Server by placing these certificates under one of the following OpenStor configuration paths:
 * **Linux:** `~/.openstor/certs/CAs/`
 * **Windows**: `C:\Users\<Username>\.openstor\certs\CAs`
+
+### OpenStor CLI endpoint CA guidance
+
+`openstor-cli` supports symmetric endpoint-specific CA overrides instead of relying only on global trust:
+
+- S3/STS: `--ca` (alias JSON key `caFile`, environment `OPENSTOR_CLI_CA` or `OPENSTOR_CLI_CA_<alias>`).
+- Admin/management: `--admin-ca` (alias JSON key `adminCAFile`, environment `OPENSTOR_CLI_ADMIN_CA` or `OPENSTOR_CLI_ADMIN_CA_<alias>`).
+- For each endpoint independently, precedence is command flag → alias environment variable → global environment variable → alias configuration → CLI global Root CAs.
+- Explicit CA material replaces the CLI global `CAs/` pool only for that endpoint while retaining OS system roots; S3 and Admin never implicitly inherit CA trust from each other.
+- A selected CA that is empty, unreadable, or invalid PEM fails closed and never falls back to a lower-priority source or global Root CAs.
+- CA material is resolved before client-cache lookup, its fingerprint participates in cache keys, and it applies to compatible HTTPS transports; an incompatible caller-supplied transport with `caFile` is explicitly rejected.
+- `openstor-cli alias set` validates explicit `--ca`/`--admin-ca` paths locally as readable PEM and resolves/persists stable absolute paths so later alias use from another working directory keeps the same CA. When `--api` is omitted, `alias set` uses the resolved S3 CA (including `OPENSTOR_CLI_CA_<alias>`/`OPENSTOR_CLI_CA`, without persisting environment-only CAs) for signature auto-probing; passing `--api S3v4` skips probing, and `--admin-ca` is validated locally without probing the Admin endpoint.
+
+See the [CLI endpoint TLS and CA configuration](/topics/cli-sdk/#cli-endpoint-ca) for examples and details. The CLI remains CLI-only and does not add Console functionality.
 
 # Explore Further
 * [TLS Configuration for OpenStor server on Kubernetes](/topics/charts/#tls)

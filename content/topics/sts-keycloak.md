@@ -43,7 +43,7 @@ Configure and install keycloak server by following [Keycloak Installation Guide]
 ```
 $ export OPENSTOR_ROOT_USER=openstor
 $ export OPENSTOR_ROOT_PASSWORD=openstor123
-$ openstor server /mnt/export
+$ openstor server --address "127.0.0.1:9000" --console-address "127.0.0.1:9001" /mnt/export
 ```
 
 Here are all the available options to configure OpenID connect
@@ -78,7 +78,7 @@ OPENSTOR_IDENTITY_OPENID_SCOPES        (csv)       Comma separated list of OpenI
 OPENSTOR_IDENTITY_OPENID_COMMENT       (sentence)  optionally add a comment to this setting
 ```
 
-Set `identity_openid` config with `config_url`, `client_id` and restart OpenStor
+Set `identity_openid` config with `config_url`, `client_id` and restart OpenStor. When S3 or Admin endpoints use private CAs, configure the CLI's independent `--ca`/`caFile` and `--admin-ca`/`adminCAFile` overrides as described in the [CLI endpoint TLS guidance](/topics/cli-sdk/#cli-endpoint-ca):
 ```
 ~ openstor-cli admin config set myopenstor identity_openid config_url="http://localhost:8080/auth/realms/openstor/.well-known/openid-configuration" client_id="account"
 ```
@@ -117,9 +117,9 @@ This will open the login page of keycloak, upon successful login, STS credential
 
 These credentials can now be used to perform OpenStor API operations.
 
-### Browser access with OpenStor Dashboard OIDC
+### Browser access with embedded OpenStor Console OIDC
 
-The server does not provide an embedded OpenID login page or embedded web UI. Use the standalone [OpenStor Dashboard](/topics/dashboard/) from the [openstor/dashboard](https://github.com/openstor/dashboard) repository (`dashboard` binary, `ghcr.io/openstor/dashboard` image) with `--auth-mode oidc`. The administrator configures the dashboard's fixed HTTPS issuer/client ID, `--public-url` browser HTTPS origin and `<public-url>/api/oidc/callback` callback, browser TLS certificate/key, and actual S3/Admin HTTPS URLs with independent CA trust. Register the dashboard callback with Keycloak. Each browser user uses their own server-issued STS credentials and permissions; a shared administrator alias is not an independent-user login. The dashboard does not read CLI aliases or CLI configuration, and OIDC IAM management remains read-only. The STS API examples above remain available.
+Use the embedded [OpenStor Console](/topics/dashboard/) served by the optional `--console-address` management listener. Configure `identity_openid` with the Keycloak issuer and client ID, set `OPENSTOR_CONSOLE_PUBLIC_URL` to the fixed public Console/Admin origin and `OPENSTOR_CONSOLE_S3_PUBLIC_URL` to the browser-reachable S3/STS origin, and register `<OPENSTOR_CONSOLE_PUBLIC_URL>/openstor/console/api/oidc/callback` with Keycloak. Also register `<OPENSTOR_CONSOLE_PUBLIC_URL>/openstor/console/api/oidc/backchannel-logout/{provider}` if you enable Back-Channel Logout. Each browser user uses their own server-issued short-lived STS credentials and permissions; a shared administrator alias is not an independent-user login. The browser flow validates issuer/audience/signature/nonce/time and returns credentials through a fragment that is immediately removed from browser history. The STS API examples above remain available.
 
 ## Explore Further
 

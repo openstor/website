@@ -3,9 +3,9 @@ title = "OpenStor Docker 快速入门"
 description = "安装 Docker Engine 或启用 Linux 容器的 Docker Desktop。OpenStor 发布的容器镜像是 Linux 镜像，在 macOS 和 Windows 上也通过 Linux 容器运行。发布流程构建 Linux amd64 与 arm64 镜像。"
 +++
 
-## 服务端与 Dashboard 全栈示例
+## 带内嵌 Console 的服务端
 
-如需通过一条命令同时启动 OpenStor 服务端与独立的 HTTPS [OpenStor Dashboard](/topics/zh-cn-dashboard/)，请使用 [Docker Compose 全栈快速开始](/topics/zh-cn-quickstart/)。示例会生成本地开发 CA、创建专用 Dashboard IAM 用户，并仅将 HTTPS S3（`https://localhost:9444`）、Admin（`https://localhost:9445`）与 Dashboard（`https://localhost:9443`）发布到 `127.0.0.1`。下方的 `docker run` 示例仅启动服务端；浏览器访问始终使用独立的 Dashboard 并通过 HTTPS 提供。
+如需通过一条命令启动带内嵌 HTTPS [OpenStor Console](/topics/zh-cn-dashboard/) 的单一 OpenStor 服务端容器与专用 Console IAM 用户，请使用 [Docker Compose 快速开始](/topics/zh-cn-quickstart/)。示例会生成本地开发 CA，并仅将 HTTPS S3/STS（`https://localhost:9444`）与原生管理监听器（`https://localhost:9445`）发布到 `127.0.0.1`。内嵌 Console 位于 `https://localhost:9445/openstor/console/`，不存在独立的 Dashboard 服务或镜像。下方的 `docker run` 示例启动同一服务端镜像并启用管理监听器。
 
 ## 环境与镜像
 
@@ -34,8 +34,10 @@ docker volume create openstor-data
 docker run -d --name openstor \
   -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 \
   -e OPENSTOR_ROOT_USER -e OPENSTOR_ROOT_PASSWORD \
+  -e OPENSTOR_CONSOLE_PUBLIC_URL=http://127.0.0.1:9001 \
+  -e OPENSTOR_CONSOLE_S3_PUBLIC_URL=http://127.0.0.1:9000 \
   --mount source=openstor-data,target=/data \
-  ghcr.io/openstor/openstor:latest server --admin-address ":9001" /data
+  ghcr.io/openstor/openstor:latest server --console-address ":9001" /data
 ```
 
 ### Windows PowerShell 7.1 或更新版本
@@ -50,11 +52,13 @@ docker volume create openstor-data
 docker run -d --name openstor `
   -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 `
   -e OPENSTOR_ROOT_USER -e OPENSTOR_ROOT_PASSWORD `
+  -e OPENSTOR_CONSOLE_PUBLIC_URL=http://127.0.0.1:9001 `
+  -e OPENSTOR_CONSOLE_S3_PUBLIC_URL=http://127.0.0.1:9000 `
   --mount source=openstor-data,target=/data `
-  ghcr.io/openstor/openstor:latest server --admin-address ":9001" /data
+  ghcr.io/openstor/openstor:latest server --console-address ":9001" /data
 ```
 
-S3 端点为 <http://127.0.0.1:9000>，Admin 端点为 <http://127.0.0.1:9001>。使用已配置的凭据，通过 OpenStor CLI [验证上传与下载](https://github.com/openstor/openstor/blob/main/README_zh_CN.md#验证部署)，同一别名可保存两个端点。Admin 端点是通过 `--admin-address`（以及可选的 `--admin-certs-dir`）配置的管理 API 监听器，不是浏览器界面；服务端不内置 Web UI。浏览器访问由独立的 [OpenStor Dashboard](/topics/zh-cn-dashboard/) 通过 HTTPS 提供，使用自己的监听地址。连接时保留现有 S3/Admin 端口、代理映射和各自的 CA 设置。
+S3/STS 端点为 <http://127.0.0.1:9000>，原生管理监听器为 <http://127.0.0.1:9001>。使用已配置的凭据，通过 OpenStor CLI [验证上传与下载](https://github.com/openstor/openstor/blob/main/README_zh_CN.md#验证部署)，同一别名可保存两个端点。管理监听器通过 `--console-address`（以及可选的 `--console-certs-dir`）配置，提供 Admin API 与位于 `/openstor/console/` 的内嵌 Console。请将 `OPENSTOR_CONSOLE_PUBLIC_URL` 与 `OPENSTOR_CONSOLE_S3_PUBLIC_URL` 设为浏览器可达的源；仅当两个端点都是字面环回 URL 时才允许 HTTP。连接时保留 S3/Console 端口与代理映射。使用 `--ca`/`caFile` 与 `--admin-ca`/`adminCAFile` 分别配置 S3 与 Admin 的 CA 信任；选中的 CA 材料故障关闭，两个端点绝不隐式继承彼此的信任，详见 [CLI 端点 TLS 指南](/topics/zh-cn-cli-sdk/#cli-endpoint-ca)。
 
 命名卷不会随容器删除。重新创建容器时，应使用同一数据卷与凭据。临时测试可去掉 `--mount` 和 `-d`，加上 `--rm`；Docker 会在删除该容器时清理匿名数据卷。若已有实例运行，请使用不同容器名和空闲端口。
 
@@ -80,8 +84,10 @@ docker service create --name openstor \
   --secret openstor-root-user --secret openstor-root-password \
   --env OPENSTOR_ROOT_USER_FILE=/run/secrets/openstor-root-user \
   --env OPENSTOR_ROOT_PASSWORD_FILE=/run/secrets/openstor-root-password \
+  --env OPENSTOR_CONSOLE_PUBLIC_URL=http://127.0.0.1:9001 \
+  --env OPENSTOR_CONSOLE_S3_PUBLIC_URL=http://127.0.0.1:9000 \
   --mount type=volume,source=openstor-data,target=/data \
-  ghcr.io/openstor/openstor:latest server --admin-address ":9001" /data
+  ghcr.io/openstor/openstor:latest server --console-address ":9001" /data
 ```
 
 密钥生命周期见 [Docker Swarm secrets 指南](https://docs.docker.com/engine/swarm/secrets/)。这不是分布式存储部署。本地卷属于单个节点，重新调度服务前应处理好节点与存储位置的关系。存储拓扑见[分布式部署](/topics/zh-cn-distributed/)和[纠删码](/topics/zh-cn-erasure/)。

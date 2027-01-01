@@ -17,14 +17,14 @@ description = "Calling AssumeRoleWithWebIdentity does not require the use of Ope
 - [Sample Response](#sample-response)
 - [Using WebIdentity API](#using-webidentity-api)
 - [Authorization Flow](#authorization-flow)
-- [Browser access with OpenStor Dashboard OIDC](#browser-access-with-openstor-dashboard-oidc)
+- [Browser access with embedded OpenStor Console OIDC](#browser-access-with-embedded-openstor-console-oidc)
 - [Explore Further](#explore-further)
 
 ## Introduction
 
 Calling AssumeRoleWithWebIdentity does not require the use of OpenStor default credentials. Therefore, you can distribute an application (for example, on mobile devices) that requests temporary security credentials without including OpenStor default credentials in the application. Instead, the identity of the caller is validated by using a JWT access token from the web identity provider. The temporary security credentials returned by this API consists of an access key, a secret key, and a security token. Applications can use these temporary security credentials to sign calls to OpenStor API operations.
 
-By default, the temporary security credentials created by AssumeRoleWithWebIdentity last for one hour. However, use the optional DurationSeconds parameter to specify the duration of the credentials. This value varies from 900 seconds (15 minutes) up to the maximum session duration of 7 days.
+By default, the temporary security credentials created by AssumeRoleWithWebIdentity last for 3600 seconds. Use the optional `DurationSeconds` parameter to request a duration from 900 seconds (15 minutes) up to 43200 seconds (12 hours); the server enforces the same bound for direct callers as for browser flows, and out-of-range values are rejected with a typed error rather than clamped. An omitted duration means 3600 seconds, not the ID token's remaining lifetime. Issuer/audience validation matches the other browser and direct WebIdentity paths; a valid signature from a shared JWKS is not sufficient.
 
 ## API Request Parameters
 ### WebIdentityToken
@@ -45,12 +45,12 @@ Indicates STS API version information, the only supported value is '2011-06-15'.
 | *Required* | *Yes*    |
 
 ### DurationSeconds
-The duration, in seconds. The value can range from 900 seconds (15 minutes) up to 7 days. If value is higher than this setting, then operation fails. By default, the value is set to 3600 seconds. If no *DurationSeconds* is specified expiry seconds is obtained from *WebIdentityToken*.
+The duration, in seconds. The value can range from 900 seconds (15 minutes) up to 43200 seconds (12 hours). Out-of-range values fail with a typed error; there is no generic seven-day exception. By default, the value is 3600 seconds, including when *DurationSeconds* is omitted; the ID token's remaining lifetime does not raise the default.
 
 | Params        | Value                                            |
 | :--           | :--                                              |
 | *Type*        | *Integer*                                        |
-| *Valid Range* | *Minimum value of 900. Maximum value of 604800.* |
+| *Valid Range* | *Minimum value of 900. Maximum value of 43200.* |
 | *Required*    | *No*                                             |
 
 ### Policy
@@ -101,7 +101,7 @@ export OPENSTOR_IDENTITY_OPENID_CONFIG_URL=https://accounts.google.com/.well-kno
 export OPENSTOR_IDENTITY_OPENID_CLIENT_ID="843351d4-1080-11ea-aa20-271ecba3924a"
 # Optional: Allow to specify the requested OpenID scopes (OpenID only requires the `openid` scope)
 #export OPENSTOR_IDENTITY_OPENID_SCOPES="openid,profile,email"
-openstor server /mnt/export
+openstor server --address "127.0.0.1:9000" --console-address "127.0.0.1:9001" /mnt/export
 ```
 
 or using `openstor-cli`
@@ -144,11 +144,11 @@ $ go run web-identity.go -cid 204367807228-ok7601k6gj1pgge7m09h7d79co8p35xx.apps
 - Once obtained the JWT id_token is further sent to STS endpoint i.e OpenStor to retrieve temporary credentials.
 - Temporary credentials are displayed on the browser upon successful retrieval.
 
-## Browser access with OpenStor Dashboard OIDC
+## Browser access with embedded OpenStor Console OIDC
 
-The server does not provide an embedded OpenID login page or embedded web UI. Browser access uses the standalone [OpenStor Dashboard](/topics/dashboard/) from the [openstor/dashboard](https://github.com/openstor/dashboard) repository (`dashboard` binary, `ghcr.io/openstor/dashboard` image) with `--auth-mode oidc`. The administrator configures the dashboard's fixed HTTPS issuer/client ID, `--public-url` browser HTTPS origin and `<public-url>/api/oidc/callback` callback, browser TLS certificate/key, and actual S3/Admin HTTPS URLs with independent CA trust. Register the dashboard callback with the IdP. Each browser session uses that user's STS credentials and server policy, without a shared administrator identity. The dashboard does not read CLI aliases or CLI configuration, and OIDC IAM management remains read-only.
+The server provides one native OIDC browser flow on its optional `--console-address` management listener; there is no separate browser service. Configure the provider with `identity_openid`, set `OPENSTOR_CONSOLE_PUBLIC_URL` to the fixed public Console/Admin origin, set `OPENSTOR_CONSOLE_S3_PUBLIC_URL` to the browser-reachable S3/STS origin, and register `<OPENSTOR_CONSOLE_PUBLIC_URL>/openstor/console/api/oidc/callback` with the identity provider. Also register `<OPENSTOR_CONSOLE_PUBLIC_URL>/openstor/console/api/oidc/backchannel-logout/{provider}` when the provider supports OIDC Back-Channel Logout 1.0. Each browser session uses that user's short-lived STS credentials and server policy, without a shared administrator identity.
 
-The server's STS endpoint still needs OpenID configuration. Use an OpenStor CLI alias authorized for administration, with its separate `--admin-url` if the server uses `--admin-address`, then restart OpenStor after applying the configuration:
+The server's STS endpoint still needs OpenID configuration. Use an OpenStor CLI alias authorized for administration, with its separate `--admin-url` pointing at the `--console-address` management listener and independent S3/Admin CA overrides (`--ca`/`--admin-ca` or `caFile`/`adminCAFile`, see the [CLI endpoint TLS guidance](/topics/cli-sdk/#cli-endpoint-ca)) when private CAs are used, then restart OpenStor after applying the configuration:
 
 ```
 openstor-cli admin config set myopenstor identity_openid config_url="<CONFIG_URL>" client_id="<client_identifier>"
@@ -162,9 +162,9 @@ Sample URLs for Keycloak are
 
 `config_url` - `http://localhost:8080/auth/realms/demo/.well-known/openid-configuration`
 
-JWT token returned by the Identity Provider should include a custom claim for the policy, this is required to create a STS user in OpenStor. The name of the custom claim could be either `policy` or `<NAMESPACE_PREFIX>policy`.  If there is no namespace then `claim_prefix` can be ignored. For example if the custom claim name is `https://min.io/policy` then, `claim_prefix` should be set as `https://min.io/`.
+JWT token returned by the Identity Provider should include a custom claim for the policy, this is required to create a STS user in OpenStor. The name of the custom claim could be either `policy` or `<NAMESPACE_PREFIX>policy`. If there is no namespace then `claim_prefix` can be ignored. For example if the custom claim name is `https://min.io/policy` then, `claim_prefix` should be set as `https://min.io/`.
 
-The earlier sample application and STS API flow remain separate from OpenStor Dashboard's browser login. Do not use the sample application's callback URL as the dashboard callback or assume its HTTP IdP example meets the Dashboard's HTTPS requirements.
+The browser flow uses authorization code with PKCE S256, state, nonce, exact redirect matching, and a single-use expiring transaction. The server exchanges the code, validates the ID token, and returns the temporary credential set once through a fragment that the browser immediately removes with `history.replaceState`. Raw ID/refresh tokens and client secrets never reach browser storage. The earlier sample application and STS API flow remain separate from the Console browser flow; do not use the sample application's callback URL as the Console callback.
 
 ## Explore Further
 - [OpenStor Admin Complete Guide](https://github.com/openstor/openstor-cli/blob/main/docs/administration.md)

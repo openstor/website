@@ -1,8 +1,10 @@
 version: '3.7'
 
 # starts 4 docker containers running openstor server instances.
-# using nginx reverse proxy, load balancing, you can access
-# it through port 9000.
+# using nginx reverse proxy, load balancing, you can access S3 through port 9000.
+# The embedded OpenStor Console is served by openstor1 on 127.0.0.1:9001 only;
+# the other server instances still evaluate the same Console/CORS configuration,
+# but the management listener is published from this fixed single instance.
 services:
   openstor1:
     image: ghcr.io/openstor/openstor:latest
@@ -11,10 +13,14 @@ services:
       - data1-2:/data2
     expose:
       - "9000"
+    ports:
+      - "127.0.0.1:9001:9001"
     environment:
       OPENSTOR_ROOT_USER: ${OPENSTOR_ROOT_USER:?Set OPENSTOR_ROOT_USER}
       OPENSTOR_ROOT_PASSWORD: ${OPENSTOR_ROOT_PASSWORD:?Set OPENSTOR_ROOT_PASSWORD}
-    command: server http://openstor{1...4}/data{1...2}
+      OPENSTOR_CONSOLE_PUBLIC_URL: ${OPENSTOR_CONSOLE_PUBLIC_URL:-http://127.0.0.1:9001}
+      OPENSTOR_CONSOLE_S3_PUBLIC_URL: ${OPENSTOR_CONSOLE_S3_PUBLIC_URL:-http://127.0.0.1:9000}
+    command: server --console-address ":9001" http://openstor{1...4}/data{1...2}
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9000/openstor/health/live"]
       interval: 30s
@@ -31,7 +37,9 @@ services:
     environment:
       OPENSTOR_ROOT_USER: ${OPENSTOR_ROOT_USER:?Set OPENSTOR_ROOT_USER}
       OPENSTOR_ROOT_PASSWORD: ${OPENSTOR_ROOT_PASSWORD:?Set OPENSTOR_ROOT_PASSWORD}
-    command: server http://openstor{1...4}/data{1...2}
+      OPENSTOR_CONSOLE_PUBLIC_URL: ${OPENSTOR_CONSOLE_PUBLIC_URL:-http://127.0.0.1:9001}
+      OPENSTOR_CONSOLE_S3_PUBLIC_URL: ${OPENSTOR_CONSOLE_S3_PUBLIC_URL:-http://127.0.0.1:9000}
+    command: server --console-address ":9001" http://openstor{1...4}/data{1...2}
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9000/openstor/health/live"]
       interval: 30s
@@ -48,7 +56,9 @@ services:
     environment:
       OPENSTOR_ROOT_USER: ${OPENSTOR_ROOT_USER:?Set OPENSTOR_ROOT_USER}
       OPENSTOR_ROOT_PASSWORD: ${OPENSTOR_ROOT_PASSWORD:?Set OPENSTOR_ROOT_PASSWORD}
-    command: server http://openstor{1...4}/data{1...2}
+      OPENSTOR_CONSOLE_PUBLIC_URL: ${OPENSTOR_CONSOLE_PUBLIC_URL:-http://127.0.0.1:9001}
+      OPENSTOR_CONSOLE_S3_PUBLIC_URL: ${OPENSTOR_CONSOLE_S3_PUBLIC_URL:-http://127.0.0.1:9000}
+    command: server --console-address ":9001" http://openstor{1...4}/data{1...2}
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9000/openstor/health/live"]
       interval: 30s
@@ -65,7 +75,9 @@ services:
     environment:
       OPENSTOR_ROOT_USER: ${OPENSTOR_ROOT_USER:?Set OPENSTOR_ROOT_USER}
       OPENSTOR_ROOT_PASSWORD: ${OPENSTOR_ROOT_PASSWORD:?Set OPENSTOR_ROOT_PASSWORD}
-    command: server http://openstor{1...4}/data{1...2}
+      OPENSTOR_CONSOLE_PUBLIC_URL: ${OPENSTOR_CONSOLE_PUBLIC_URL:-http://127.0.0.1:9001}
+      OPENSTOR_CONSOLE_S3_PUBLIC_URL: ${OPENSTOR_CONSOLE_S3_PUBLIC_URL:-http://127.0.0.1:9000}
+    command: server --console-address ":9001" http://openstor{1...4}/data{1...2}
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9000/openstor/health/live"]
       interval: 30s

@@ -1,26 +1,19 @@
 +++
 title = "分阶段发布与稳定版推广"
-description = "标签构建工作流 release.yml 接收已有的时间戳标签，并要求对应精确提交在 main 分支上的 CI 已通过。草稿准备、验收后发布和稳定版推广是相互独立的操作。"
+description = "标签构建工作流 release.yml 接收已有的时间戳标签，并要求对应精确提交在 main 分支上的 CI 已通过。草稿准备、经校验的发布和稳定版推广是相互独立的操作，并记录固定的 SDK、kits 与 Console 资源来源证据。"
 +++
 
 标签构建工作流 `release.yml` 接收已有的时间戳标签，并要求其精确提交对应的 `main` 分支 CI 已成功通过。
-草稿准备、验收后发布和稳定版推广是相互独立的操作：
+草稿准备、经校验的发布和稳定版推广是相互独立的操作：
 
 1. 构建带版本号的二进制文件并生成校验和。
 2. 仅推送固定版本镜像，绝不推送 `latest`；遇到已存在的版本标签直接拒绝，而非静默重新构建覆盖。
    认证失败或传输故障不能作为标签不存在的依据。
 3. 按摘要（digest）拉取并运行 GHCR 镜像，执行现有的真实 S3 启动以及创建/上传/下载/删除探针。
    此运行时冒烟测试仅覆盖 Linux amd64；其他发布架构均为交叉编译产物，不声称已实际启动验证。
-4. 在 `release-manifest.json` 中记录源码提交哈希、经过测试的 SDK 与 kits 提交以及镜像仓库摘要，将构建产物上传到稳定版草稿，并逐一重新下载比对每个产物。
-   流程在此处停留在草稿状态。固定版本镜像此时可能已经公开；这并不构成 RC 预发布，也不保证私有分发。
-5. 在 `openstor/dashboard`、`openstor/openstor-cli` 与 `openstor/openstor` 为同一标签准备稳定草稿和不可变版本镜像，
-   然后运行官方 `openstor/dashboard` `main` 分支上的 `triple-release-acceptance.yml`。
-   核查成功运行的结果、未发生变更的产物/程序/镜像标识、六个平台镜像清单、一致的 SDK 伪版本 pin、记录的经过测试的 SDK 与 kits 提交、必需 profile、
-   显式 OIDC/浏览器决定以及证明文件的 SHA-256。本地执行报告不能替代该官方运行记录。
-6. 按固定顺序 `dashboard -> openstor-cli -> openstor` 在 `main` 分支上手动运行 `publish-release.yml`，
-   并传入已有的 `tag`、`acceptance_run_id` 和 `attestation_sha256`。
-   该工作流会校验三个草稿均未变化、顺序中较早仓库已发布且较晚仓库仍为草稿，
-   随后直接发布，不重新构建、不替换产物，也不移动 GitHub `latest` 标记。
+4. 解析固定的 Console 静态资源版本/URL/SHA-256，校验 SHA-256、安全归档成员、预期文件与 `index.html`，并在每个平台构建中嵌入相同资源标识。在 `release-manifest.json` 中记录 Console 源码提交、源码标签与资源 SHA-256，同时记录源码提交哈希、经过测试的 SDK 与 kits 提交以及镜像仓库摘要。包含适用的许可证、`NOTICE`、`CREDITS`、SBOM 与来源证明。将构建产物上传到稳定版草稿，并逐一重新下载比对每个产物。流程在此处停留在草稿状态。固定版本镜像此时可能已经公开；这并不构成 RC 预发布，也不保证私有分发。
+5. OpenStor 与 `openstor-cli` 保留各自的应用发布流程。Console 静态资源是 OpenStor 的构建输入与发布来源证据，不是独立运行时服务、镜像、部署或第三个应用发布。不存在跨仓库草稿发布顺序门禁；每个应用对照自身记录的清单、源码提交、依赖固定版本与镜像摘要进行校验和发布。
+6. 通过运行 **Publish verified draft release**（`publish-release.yml`）发布已验证的草稿：在 `main` 分支手动触发，唯一输入参数为 `tag`。该工作流执行 `buildscripts/release-candidate.py` 并传入 `--publish`，核验下载草稿的完整产物清单与 SHA-256 校验和、绑定标签/`source_sha`/已测试 SDK 与 kits 提交/Console 资源摘要的 SPDX SBOM 与未签名 SLSA 来源证明、远端 Git 标签到 `source_sha` 的解析以及 GHCR 镜像摘要，然后以 `draft=false`、`latest=false` 将未变更的发布转为公开状态。切勿对仍处于草稿状态的版本执行稳定版推广。
 7. 在仓库级并发组下单独运行 `Stable release promotion`（稳定版推广）。
    它会读取所有已发布版本的 API 分页、忽略草稿和预发布版本、比较有效的时间戳标签、校验当前标签提交及各镜像仓库摘要，
    并且仅在不存在更新的稳定版本时才推广记录的摘要。
@@ -28,12 +21,14 @@ description = "标签构建工作流 release.yml 接收已有的时间戳标签�
 
 ## 内部库依赖
 
-`openstor-sdk` 与 `openstor-kits` 是没有独立发布标签、构建产物、镜像或发布流程的内部库；其 `main` 分支 CI 是发布门禁。应用在 `go.mod` 中通过 Go 提交伪版本固定经过测试的提交，并在发布证据与清单中记录经过测试的 SDK 与 kits 提交。依赖固定版本与 `go.sum` 必须使用全新的空 `GOMODCACHE` 对照模块代理进行验证。应用发布继续使用不可变 `RELEASE.YYYY-MM-DDTHH-MM-SSZ` 时间戳标签，绝不使用 SemVer 产品版本；SDK 模块路径继续为 `github.com/openstor/openstor-sdk/v8`。
+`openstor-sdk` 与 `openstor-kits` 是没有独立发布标签、构建产物、镜像或发布流程的内部库；其 `main` 分支 CI 是发布门禁。应用（`openstor` 与 `openstor-cli`）在 `go.mod` 中通过 Go 提交伪版本固定经过测试的提交，并在发布证据与清单中记录经过测试的 SDK 与 kits 提交。依赖固定版本与 `go.sum` 必须使用全新的空 `GOMODCACHE` 对照模块代理进行验证。应用发布继续使用不可变 `RELEASE.YYYY-MM-DDTHH-MM-SSZ` 时间戳标签，绝不使用 SemVer 产品版本；SDK 模块路径继续为 `github.com/openstor/openstor-sdk/v8`。
+
+Console 前端源自 RustFS Console `v0.1.52` 提交 `dea797f2e4e38a1295a9612aef96d7b9d3dacda7`，打包为带许可/来源证明记录的 `openstor-console-<tag>.zip`。OpenStor 构建输入固定其版本、URL 与 SHA-256，不允许浮动 latest 资源。发布清单与证据记录 Console 源码提交、标签与资源 SHA-256，每个平台构建使用同一资源。Console 需要不可变的源码/静态资源标签来生成并固定 `openstor-console-<tag>.zip`，但它没有运行时镜像或部署，也不作为第三个应用参与按序发布门禁。
 
 ## 发布与稳定版推广共享同一临界区
 
 草稿工作流的 **release job**、手动发布工作流以及整个 `Stable release promotion` 工作流均使用字面并发组名称
-`openstor-cli-stable-promotion`。稳定版推广在读取已发布版本列表之前即持有该锁，并持续持有至版本摘要校验、
+`openstor-stable-promotion`。稳定版推广在读取已发布版本列表之前即持有该锁，并持续持有至版本摘要校验、
 镜像仓库别名写入以及 GitHub `latest` 更新完成。如果仅在写入前额外读取一次，仍然会留下检查到使用之间的竞态条件（check-to-use race）；
 共享锁可防止这些工作流在该时间窗口内发布更新的版本。
 
@@ -55,9 +50,8 @@ description = "标签构建工作流 release.yml 接收已有的时间戳标签�
 在发布之前，请优先在原运行记录中使用 **Re-run failed jobs**，以便保留已成功的二进制/镜像作业及其输出。
 只要发布仍处于草稿状态，部分上传的草稿产物就可以重试。切勿删除已公开发布的版本来绕过不可变性检查。
 如果镜像仓库推送中途失败，或推送后镜像冒烟测试失败，需要进行排查并通常创建一个**新**标签：工作流刻意不会猜测已存在的版本镜像是否可以安全覆盖。
-构建作业产物过期也不能作为覆盖部分已发布版本标签进行重建的理由。如果已验证的草稿未发生变化，可以直接重试验收或发布而无需重新构建。
-一旦已验收的字节内容发生变更，就必须使用新的发布标识并重新完成验收；绝不要修改证明文件或放宽校验规则去迁就变更后的草稿。
-对于失败或过期的验收运行，请保留其报告并使用新的运行 ID 发起一次全新的官方手动运行；切勿覆盖旧的证明文件。
+构建作业产物过期也不能作为覆盖部分已发布版本标签进行重建的理由。如果已验证的草稿未发生变化，可以在 `main` 分支以相同 `tag` 重新运行 **Publish verified draft release**（`publish-release.yml`）重试发布而无需重新构建；它会重新下载并核验草稿。
+如果草稿产物字节在发布前发生变更，请重新运行草稿暂存校验并确认校验和与证据匹配后再发布；绝不要放宽校验规则去迁就变更后的字节。已公开版本绝不为接纳新字节而被修改。
 
 ## 边界说明
 
@@ -67,7 +61,7 @@ GitHub 与多个镜像仓库之间不提供跨服务的原子事务。
 在采用此协议之前，应先排空使用旧版（发布阶段未加锁）工作流定义启动的运行任务。
 并发队列已满或作业被手动取消时，仍需要显式重试；继续操作前请检查运行状态。
 缺少清单的遗留发布版本会被拒绝，而不会被静默接纳。历史上的非时间戳标签不参与时间戳版本顺序比较。
-清单仅是身份记录，而非加密签名。官方验收 JSON 及其经过独立审查的哈希值将运行时证据与已验收字节绑定在一起；
-它们不是新的 Cosign/Sigstore 签名，也不对每一个交叉编译平台提供保证。
-有关访问权限要求和手动输入参数，请参阅[三方草稿门禁文档](https://github.com/openstor/dashboard/blob/main/docs/releasing.md)与[发布指南](/topics/zh-cn-releasing/)。
+清单仅是身份记录，而非加密签名。校验和、SPDX SBOM 与未签名的 in-toto/SLSA 来源证明将产物摘要与源提交及依赖固定版本绑定；
+它们不是 Cosign/Sigstore 签名，也不对每一个交叉编译平台提供保证。
+有关访问权限要求和手动输入参数，请参阅[发布指南](/topics/zh-cn-releasing/)。
 PR 回归测试不会对镜像仓库或发布版本执行任何修改操作。

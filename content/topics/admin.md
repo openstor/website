@@ -7,13 +7,19 @@ An IAM user can receive administration permissions through a policy. Administrat
 
 ## Prerequisites
 
-Install [OpenStor](https://github.com/openstor/openstor/blob/main/README.md) and the current [OpenStor CLI](https://github.com/openstor/openstor-cli). Configure a root administrator alias for a single-port deployment:
+Install [OpenStor](https://github.com/openstor/openstor/blob/main/README.md) and the current [OpenStor CLI](https://github.com/openstor/openstor-cli). Start OpenStor with the native management listener enabled, because the S3 listener on port 9000 never serves `/openstor/admin/v3/*`. For a local plain-HTTP setup, bind both listeners to explicit loopback addresses (wildcard HTTP listeners without explicit loopback public URLs fail closed on non-loopback interfaces). With `OPENSTOR_ROOT_USER` and `OPENSTOR_ROOT_PASSWORD` exported, run:
 
 ```sh
-openstor-cli alias set myopenstor http://localhost:9000 "$OPENSTOR_ROOT_USER" "$OPENSTOR_ROOT_PASSWORD" --api S3v4 --path on
+openstor server --address "127.0.0.1:9000" --console-address "127.0.0.1:9001" /data
 ```
 
-If the server has a separate Admin listener on port 9001 via `--admin-address`, add `--admin-url http://localhost:9001` to this alias command and the `admin1` alias command below, using the actual deployment address. Management URLs are root URLs without `/openstor/` or `/openstor/admin/v3`. Configure S3/Admin CA trust separately when needed. The management listener uses `--admin-address` and optional `--admin-certs-dir`; it is an Admin endpoint, not a browser UI. The server has no embedded web UI. Browser access uses the standalone [OpenStor Dashboard](/topics/dashboard/) from the [openstor/dashboard](https://github.com/openstor/dashboard) repository. OpenStor CLI uses the OpenStor `/openstor/admin/v3` API.
+Then configure an administrator alias with `--admin-url`:
+
+```sh
+openstor-cli alias set myopenstor http://localhost:9000 "$OPENSTOR_ROOT_USER" "$OPENSTOR_ROOT_PASSWORD" --admin-url http://localhost:9001 --api S3v4 --path on
+```
+
+The positional URL (`http://localhost:9000`) is the S3/STS endpoint, while `--admin-url http://localhost:9001` points to the `--console-address` management listener (using your actual deployment addresses). Management URLs are root URLs without `/openstor/` or `/openstor/admin/v3`. Configure S3 and Admin CA trust independently when needed: S3 uses `--ca`/`caFile` (`OPENSTOR_CLI_CA`/`OPENSTOR_CLI_CA_<alias>`), and Admin uses `--admin-ca`/`adminCAFile` (`OPENSTOR_CLI_ADMIN_CA`/`OPENSTOR_CLI_ADMIN_CA_<alias>`) with the precedence and fail-closed behavior described in the [CLI endpoint TLS guidance](/topics/cli-sdk/#cli-endpoint-ca). The two endpoints never implicitly inherit CA trust from each other. The management listener uses `--console-address` and optional `--console-certs-dir`; it serves the Admin API and the embedded [OpenStor Console](/topics/dashboard/) at `/openstor/console/`. OpenStor CLI uses the OpenStor `/openstor/admin/v3` API.
 
 ## Create the administration policy and user
 
@@ -57,7 +63,7 @@ Restore `OPENSTOR_TEST_ADMIN_PASSWORD` from the saved value when using another s
 Create a second alias and a user:
 
 ```sh
-openstor-cli alias set myopenstor-admin1 http://localhost:9000 admin1 "$OPENSTOR_TEST_ADMIN_PASSWORD" --api S3v4 --path on
+openstor-cli alias set myopenstor-admin1 http://localhost:9000 admin1 "$OPENSTOR_TEST_ADMIN_PASSWORD" --admin-url http://localhost:9001 --api S3v4 --path on
 export OPENSTOR_TEST_USER_PASSWORD="$(openssl rand -hex 32)"
 # Save this password in your secret store before creating the account.
 openstor-cli admin user add myopenstor-admin1 user1 "$OPENSTOR_TEST_USER_PASSWORD"

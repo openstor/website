@@ -36,7 +36,7 @@ SecretKey: X3RKxEeFOI8InuNWoPsbG+XEVoaJVCqbvxe+PTOa
 ...
 ```
 
-实例的 S3 端点为 `http://127.0.0.1:9000`，使用 [OpenStor CLI](https://github.com/openstor/openstor-cli#readme)验证访问。浏览器访问请通过 HTTPS 运行独立的 [OpenStor Dashboard](/topics/zh-cn-dashboard/)，服务端不提供内置 Web UI。
+实例的 S3 端点为 `http://127.0.0.1:9000`，使用 [OpenStor CLI](https://github.com/openstor/openstor-cli#readme)验证访问。浏览器访问请启用可选的 `--console-address` 管理监听器，并通过 HTTPS 或字面环回打开 `/openstor/console/` 下的内嵌 [OpenStor Console](/topics/zh-cn-dashboard/)。
 
 ## 进一步探索
 - [OpenStor纠删码快速入门](/topics/zh-cn-erasure/)

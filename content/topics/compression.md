@@ -56,7 +56,7 @@ The compression settings may also be set through environment variables.
 When set, environment variables override the defined `compress` config settings in the server config.
 
 ```bash
-export OPENSTOR_COMPRESS="on"
+export OPENSTOR_COMPRESS_ENABLE="on"
 export OPENSTOR_COMPRESS_EXTENSIONS=".txt,.log,.csv,.json,.tar,.xml,.bin"
 export OPENSTOR_COMPRESS_MIME_TYPES="text/*,application/json,application/xml"
 ```

@@ -61,21 +61,29 @@ trailer 流式完整性；十种算法矩阵、流式行为、分片 VersionId�
 [S3 API 兼容性](/topics/zh-cn-s3-api-compatibility/)。关闭客户端校验和仅用于
 **诊断**，绝不是必需配置。
 
-### Dashboard 限制独立
+### 内嵌 Console 限制
 
-浏览器上传由位于 [openstor/dashboard](https://github.com/openstor/dashboard)
-仓库中的独立 [OpenStor Dashboard](/topics/zh-cn-dashboard/) 处理，它有自己的上传限制和分片传输实现。
-浏览器上传默认 **1 GiB**（`--max-upload-size`），可配置至 **5 GiB**，
-使用有界 16 MiB 分片；存储客户端上传上限为 **5 GiB**，**重命名**/复制路径硬上限
-为 **5 GiB**。ZIP 归档默认最多 **5 GiB**（`--max-archive-size`）且最多 1,000 个对象。
-这些限制还取决于所选 OpenStor Dashboard 版本、浏览器、代理及后端配置；
-服务端 50 TB/5 TiB S3 上限不是浏览器上传保证。超过 Dashboard 配置限制的文件请使用
-支持分片上传的 S3 客户端。
+浏览器上传与下载由可选 `--console-address` 管理监听器提供的内嵌静态
+[OpenStor Console](/topics/zh-cn-dashboard/) 处理。Console 使用浏览器 S3 SDK
+以短期 STS 凭据和 SigV4 直接访问 S3，不存在独立后端服务、独立镜像或独立上传限制配置。
+因此浏览器传输与 ZIP 下载受上述服务端 S3 请求限制、浏览器内存与预览限制、反向代理，
+以及配置的会话有效期或活跃会话上限约束。服务端 **50 TB** 逻辑对象上限与 **5 TiB**
+单次 PUT 上限不是浏览器上传保证；大传输请使用支持分片上传的 S3 客户端。
+保留的 Console 页面包括标准 S3 Object Lock（保留与法律保留）和生命周期设置；
+OpenStor event hold、复制与 ILM 继续通过 OpenStor CLI、Admin API 或 S3 API 管理，
+而不是 Console 页面。
 
 ## 条件写入
 
 条件写入适用于普通 `PutObject` 与 `CompleteMultipartUpload`。目标检查与最终提交
 共用目标对象的写锁。请读取运行中服务返回的能力头；源码包含某项能力不代表旧版本已支持。
+
+浏览器 Console 的复制、移动和重命名在确认目标已存在时会拒绝写入。支持原子条件写入时，
+Console 使用 `If-None-Match: *` 由服务端原子保证仅创建。在分布式纠删码或多 Server Pool 等
+不支持原子条件写入的拓扑上，Console 先做尽力而为（best-effort）的目标不存在预检（普通键用
+`ListObjectsV2`，以 `/` 开头的键用 `HeadObject`），再发送非条件请求，因此预检与复制之间仍可能与
+外部并发写入发生竞态。预检要求对目标桶具有 `s3:ListBucket` 权限：`403 AccessDenied` 绝不视为目标
+不存在；缺少该权限时返回明确错误，不执行复制或删除。在支持原子条件写入时，移动和重命名的源删除使用 `If-Match`；若服务端返回 `501` 拒绝条件删源（例如配置了复制的桶），Console 保留源、不回退为无条件删除，并将已复制的目标如实报告为部分完成而非成功。
 
 | 条件 | 含义 | 能力响应头 | 支持的存储 |
 | --- | --- | --- | --- |
@@ -197,10 +205,12 @@ ETag 不匹配或**当前删除标记**返回 `412 PreconditionFailed`；有权�
 - **Bucket/Object ACL：**兼容处理器接受 private 访问，返回占位的 owner
   `FULL_CONTROL` ACL，没有实现 AWS ACL 授权模型。权限管理请使用
   [IAM 与桶策略](/topics/zh-cn-multi-user/)。见 [ACL 处理器](https://github.com/openstor/openstor/blob/main/internal/s3api/acl-handlers.go)。
-- **逐桶 CORS 配置：**未实现。兼容 GET 返回 `NoSuchCORSConfiguration`。
-  跨域访问由服务端 `api cors_allow_origin` 或 `OPENSTOR_API_CORS_ALLOW_ORIGIN`
-  控制，默认 `*`。见[配置指南](/topics/zh-cn-config/)、[CORS 中间件](https://github.com/openstor/openstor/blob/main/internal/server/fiber_router.go)
-  与 API 配置。
+- **逐桶 CORS 配置：**未实现，兼容 GET 返回 `NoSuchCORSConfiguration`。
+  来自内嵌 Console 的浏览器 S3/STS 跨域请求仅允许精确的 Console 公共源
+  （由 `OPENSTOR_CONSOLE_PUBLIC_URL` 或 `--console-address` 派生）。服务端不存在
+  来源白名单或通配 `*` CORS 模式，逐桶 CORS XML 也不会覆盖该规则。非浏览器 S3 客户端
+  不受浏览器 CORS 预检约束。见 [CORS 中间件](https://github.com/openstor/openstor/blob/main/internal/s3api/fiber_app.go)
+  与 [Console 指南](/topics/zh-cn-dashboard/)。
 - **BucketWebsite、BucketAnalytics、BucketMetrics、BucketLogging、BucketRequestPayment：**
   未完整实现 AWS 行为。部分路由的兼容响应不代表功能已经实现。静态网站可使用
   Web 服务器，指标见 [Prometheus](/topics/zh-cn-prometheus/)，审计事件见

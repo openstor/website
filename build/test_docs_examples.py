@@ -7,7 +7,9 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import yaml
 import unittest
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 USER = "docs-test-admin"
@@ -103,7 +105,7 @@ class ModernDocumentationContractTests(unittest.TestCase):
         self.assertContainsAll(text, [
             "50 TB", "50,000,000,000,000", "45.474735 TiB",
             "5 TiB", "5 GiB", "10,000 parts", "53,687,091,200,000",
-            "1 GiB", "configured", "rename", "5 GiB",
+            "session", "Object Lock", "event hold", "replication",
             "412", "delete marker", "CRC64NVME", "diagnostic",
         ], "limits.md")
         self.assertIn("/topics/s3-api-compatibility/", text)
@@ -290,13 +292,13 @@ class ModernDocumentationContractTests(unittest.TestCase):
 
 
 class ComposeQuickstartContractTests(unittest.TestCase):
-    ASSETS = ROOT / "static/docs-assets/quickstart/dashboard"
+    ASSETS = ROOT / "static/docs-assets/quickstart/console"
     ASSET_URLS = [
-        "/docs-assets/quickstart/dashboard/compose.full.yaml",
-        "/docs-assets/quickstart/dashboard/env.example",
-        "/docs-assets/quickstart/dashboard/scripts/certs-init.sh",
-        "/docs-assets/quickstart/dashboard/scripts/iam-init.sh",
-        "/docs-assets/quickstart/dashboard/scripts/dashboard-policy.json",
+        "/docs-assets/quickstart/console/compose.full.yaml",
+        "/docs-assets/quickstart/console/env.example",
+        "/docs-assets/quickstart/console/scripts/certs-init.sh",
+        "/docs-assets/quickstart/console/scripts/iam-init.sh",
+        "/docs-assets/quickstart/console/scripts/console-policy.json",
     ]
 
     def read(self, name):
@@ -313,19 +315,23 @@ class ComposeQuickstartContractTests(unittest.TestCase):
             with self.subTest(page=page):
                 text = self.read(page)
                 self.assertTrue((ROOT / "content/topics" / page).is_file())
-                needles = [
+                for needle in [
                     "compose.full.yaml", ".env.example", "docker compose",
-                    "https://localhost:9443", "certs-init:/certs/ca.crt",
-                    "--allow-writes",
-                ]
-                needles.append("只读" if page.startswith("zh") else "read-only")
-                for needle in needles:
+                    "https://localhost:9445/openstor/console/",
+                    "https://localhost:9444", "certs-init:/certs/ca.crt",
+                    "--console-address", "OPENSTOR_CONSOLE_PUBLIC_URL",
+                    "OPENSTOR_CONSOLE_S3_PUBLIC_URL",
+                ]:
                     self.assertIn(needle, text)
-                self.assertTrue("/topics/dashboard/" in text or "/topics/zh-cn-dashboard/" in text)
+                self.assertIn(
+                    "/topics/zh-cn-dashboard/" if page.startswith("zh") else "/topics/dashboard/",
+                    text,
+                )
                 for url in self.ASSET_URLS:
                     self.assertIn(url, text)
+                self.assertNotIn("ghcr.io/openstor/" + "dashboard", text)
 
-    def test_homepage_links_full_stack_quickstart_and_dashboard(self):
+    def test_homepage_links_server_console_quickstart_and_console(self):
         en = (ROOT / "content/_index.md").read_text(encoding="utf-8")
         zh = (ROOT / "content/zh-cn/_index.md").read_text(encoding="utf-8")
         for text, lang in ((en, "en"), (zh, "zh")):
@@ -333,8 +339,10 @@ class ComposeQuickstartContractTests(unittest.TestCase):
                 self.assertIn("/topics/quickstart/" if lang == "en" else "/topics/zh-cn-quickstart/", text)
                 self.assertIn("/topics/dashboard/" if lang == "en" else "/topics/zh-cn-dashboard/", text)
                 self.assertIn("compose.full.yaml", text)
+                self.assertIn("https://localhost:9445/openstor/console/", text)
+                self.assertNotIn("ghcr.io/openstor/" + "dashboard", text)
 
-    def test_dashboard_and_docker_pages_link_quickstart(self):
+    def test_console_and_docker_pages_link_quickstart(self):
         en_quick = "/topics/quickstart/"
         zh_quick = "/topics/zh-cn-quickstart/"
         for page in ("dashboard.md", "docker.md", "docker-compose.md"):
@@ -344,45 +352,351 @@ class ComposeQuickstartContractTests(unittest.TestCase):
             with self.subTest(page=page):
                 self.assertIn(zh_quick, self.read(page))
 
-    def test_dashboard_pages_document_trusted_reverse_proxy(self):
+    def test_console_pages_document_management_listener_and_proxy(self):
         for page in ("dashboard.md", "zh-cn-dashboard.md"):
             text = self.read(page)
-            for needle in ("--trusted-proxy", "OPENSTOR_DASHBOARD_TRUSTED_PROXY",
-                           "X-Forwarded-Proto", "X-Forwarded-Host", "--tls-cert", "--tls-key"):
+            for needle in ("--console-address", "--console-certs-dir",
+                           "OPENSTOR_CONSOLE_TRUSTED_PROXIES",
+                           "X-Forwarded-Proto", "X-Forwarded-Host",
+                           "OPENSTOR_CONSOLE_SESSION_DURATION",
+                           "OPENSTOR_IAM_MAX_SESSIONS_PER_PARENT"):
                 with self.subTest(page=page, needle=needle):
                     self.assertIn(needle, text)
+
+    def test_distributed_compose_enables_console_by_default(self):
+        directory = ROOT / "static/docs-assets/orchestration/docker-compose"
+        compose_text = (directory / "docker-compose.yaml").read_text(encoding="utf-8")
+        compose = yaml.safe_load(compose_text)
+        services = compose["services"]
+        management_ports = [
+            (name, port)
+            for name, service in services.items()
+            for port in service.get("ports", [])
+            if str(port).endswith(":9001")
+        ]
+        self.assertEqual(management_ports, [("openstor1", "127.0.0.1:9001:9001")])
+        self.assertEqual(compose_text.count("127.0.0.1:9001:9001"), 1)
+        self.assertEqual(compose_text.count("--console-address"), 4)
+        self.assertEqual(compose_text.count("OPENSTOR_CONSOLE_PUBLIC_URL: ${OPENSTOR_CONSOLE_PUBLIC_URL:"), 4)
+        self.assertEqual(compose_text.count("OPENSTOR_CONSOLE_S3_PUBLIC_URL: ${OPENSTOR_CONSOLE_S3_PUBLIC_URL:"), 4)
+        self.assertIn('OPENSTOR_CONSOLE_PUBLIC_URL:-http://127.0.0.1:9001', compose_text)
+        self.assertIn('OPENSTOR_CONSOLE_S3_PUBLIC_URL:-http://127.0.0.1:9000', compose_text)
+
+        nginx = (directory / "nginx.conf").read_text(encoding="utf-8")
+        upstream = re.search(r"upstream\s+openstor\s*\{(.*?)\}", nginx, re.DOTALL)
+        self.assertIsNotNone(upstream)
+        servers = re.findall(r"^\s*server\s+([^;]+);", upstream.group(1), re.MULTILINE)
+        self.assertEqual(servers, [f"openstor{index}:9000" for index in range(1, 5)])
+        self.assertNotIn(":9001", upstream.group(1))
+        for page in ("docker-compose.md", "zh-cn-orchestration-docker-compose.md"):
+            text = self.read(page)
+            self.assertIn("127.0.0.1:9001/openstor/console/", text)
+            self.assertIn("OPENSTOR_CONSOLE_PUBLIC_URL", text)
+            self.assertIn("OPENSTOR_CONSOLE_S3_PUBLIC_URL", text)
 
     def test_downloadable_assets_reflect_verified_flags(self):
         compose = self.asset("compose.full.yaml")
         for needle in (
-            "certs-init:", "openstor:", "iam-init:", "dashboard:",
+            "certs-init:", "openstor:", "iam-init:",
             "ghcr.io/openstor/openstor:latest",
             "ghcr.io/openstor/openstor-cli:latest",
-            "ghcr.io/openstor/dashboard:latest",
-            "127.0.0.1:9443:9443", "127.0.0.1:9444:9444", "127.0.0.1:9445:9445",
+            "127.0.0.1:9444:9444", "127.0.0.1:9445:9445",
             "--certs-dir", "/certs/server", "--address", "\":9444\"",
-            "--admin-address", "\":9445\"", "--auth-mode", "native",
-            "https://openstor:9444", "https://openstor:9445",
-            "https://localhost:9443", "https://localhost:9444",
-            "--s3-url", "--admin-url", "--s3-ca", "--admin-ca",
-            "--public-url", "--tls-cert", "--tls-key", "--data-dir",
-            "--allow-writes", "--allow-sharing", "--share-url",
+            "--console-address", "\":9445\"",
+            "https://localhost:9445", "https://localhost:9444",
+            "OPENSTOR_CONSOLE_PUBLIC_URL", "OPENSTOR_CONSOLE_S3_PUBLIC_URL",
         ):
             self.assertIn(needle, compose)
+        for stale in ("ghcr.io/openstor/" + "dashboard", "--admin-" + "address",
+                      "--auth-" + "mode", "--allow-" + "writes",
+                      "--s3-" + "url", "--data-" + "dir"):
+            self.assertNotIn(stale, compose)
         env = self.asset("env.example")
         for needle in ("OPENSTOR_ROOT_USER=", "OPENSTOR_ROOT_PASSWORD=",
-                       "DASHBOARD_IAM_USER=", "DASHBOARD_IAM_SECRET="):
+                       "CONSOLE_IAM_USER=", "CONSOLE_IAM_SECRET="):
             self.assertIn(needle, env)
+        self.assertNotIn("DASHBOARD_" + "IAM_", env)
         certs = self.asset("scripts/certs-init.sh")
-        for needle in ("DNS:localhost", "IP:127.0.0.1", "DNS:openstor", "DNS:dashboard"):
+        for needle in ("DNS:localhost", "IP:127.0.0.1", "DNS:openstor"):
             self.assertIn(needle, certs)
+        self.assertNotIn("DNS:dashboard", certs)
         iam = self.asset("scripts/iam-init.sh")
-        for needle in ("openstor-cli", "admin info", "admin policy add", "admin user add", "admin policy set"):
+        for needle in ("openstor-cli", "admin info", "admin policy add", "admin user add", "admin policy set",
+                       "--ca", "--admin-ca"):
             self.assertIn(needle, iam)
-        policy = json.loads(self.asset("scripts/dashboard-policy.json"))
+        policy = json.loads(self.asset("scripts/console-policy.json"))
         actions = [action for statement in policy["Statement"] for action in statement["Action"]]
         self.assertIn("admin:*", actions)
         self.assertIn("s3:*", actions)
+
+
+class ConsoleDocumentationContractTests(unittest.TestCase):
+    def read(self, name):
+        return (ROOT / "content/topics" / name).read_text(encoding="utf-8")
+
+    def test_console_architecture_and_security_contract_bilingual(self):
+        needles = [
+            "OpenStor Console", "Next.js/React", "rustfs/console", "v0.1.52",
+            "dea797f2e4e38a1295a9612aef96d7b9d3dacda7", "openstor/console",
+            "/openstor/console/", "/openstor/admin/v3/*", "/openstor/console/api/oidc/*",
+            "authorize/{provider}", "backchannel-logout/{provider}",
+            "/openstor/console/runtime-config.json", "Cache-Control: no-store",
+            "--console-address", "--console-certs-dir",
+            "OPENSTOR_CONSOLE_PUBLIC_URL", "OPENSTOR_CONSOLE_S3_PUBLIC_URL",
+            "OPENSTOR_CONSOLE_SESSION_DURATION", "OPENSTOR_CONSOLE_TRUSTED_PROXIES",
+            "OPENSTOR_IAM_MAX_SESSIONS_PER_PARENT", "AssumeRole", "SigV4",
+            "sessionStorage", "localStorage", "IndexedDB", "history.replaceState",
+            "revoke-tokens/self", "revoke-tokens/{provider}", "PKCE S256",
+            "ParentKind", "ParentEpoch", "SessionGeneration", "SessionToken",
+            "ProviderRevision", "Vary: Origin", "crossdomain.xml", "pod 0",
+            "openstor-console-<tag>.zip", "SHA-256", "//go:embed",
+            "43200", "3600", "Object Lock", "lifecycle", "replication", "ILM",
+        ]
+        for page in ("dashboard.md", "zh-cn-dashboard.md"):
+            with self.subTest(page=page):
+                text = self.read(page)
+                for needle in needles:
+                    with self.subTest(page=page, needle=needle):
+                        self.assertIn(needle, text)
+
+    def test_backchannel_logout_contract_bilingual(self):
+        needles = [
+            "Logout Token", "logout_token", "application/x-www-form-urlencoded",
+            "jti", "events", "http://schemas.openid.net/event/backchannel-logout",
+            "nonce", "sub", "sid", "iat", "exp", "aud", "iss",
+            "43200", "ProviderRevision", "ParentEpoch", "Cache-Control: no-store",
+        ]
+        for page in ("dashboard.md", "zh-cn-dashboard.md"):
+            with self.subTest(page=page):
+                text = self.read(page)
+                for needle in needles:
+                    with self.subTest(page=page, needle=needle):
+                        self.assertIn(needle, text)
+
+    def test_no_legacy_standalone_dashboard_references(self):
+        stale = [
+            "openstor/" + "dashboard",
+            "ghcr.io/openstor/" + "dashboard",
+            "OPENSTOR_" + "DASHBOARD",
+            "RUSTFS" + "_",
+            "--admin-" + "address", "--admin-" + "certs-dir",
+            "quickstart/" + "dashboard", "dashboard-" + "policy.json",
+            "triple-" + "release-acceptance", "triple-" + "release",
+            "triple " + "draft",
+            "--auth-" + "mode", "--allow-" + "writes",
+            "--s3-" + "url", "--public-" + "url",
+            "--data-" + "dir", "openstor_" + "dashboard_session",
+            "__Host-openstor_" + "oidc_binding",
+        ]
+        roots = [ROOT / "content", ROOT / "static", ROOT / "templates", ROOT / "_data"]
+        for root in roots:
+            for path in root.rglob("*"):
+                if not path.is_file():
+                    continue
+                if path.suffix.lower() in (".png", ".jpg", ".svg", ".woff2"):
+                    continue
+                text = path.read_text(encoding="utf-8", errors="ignore")
+                for needle in stale:
+                    with self.subTest(path=str(path.relative_to(ROOT)), needle=needle):
+                        self.assertNotIn(needle, text)
+
+
+class ChartAndReleaseDocumentationContractTests(unittest.TestCase):
+    def read(self, name):
+        return (ROOT / "content/topics" / name).read_text(encoding="utf-8")
+
+    def test_chart_console_requires_both_browser_origins_bilingual(self):
+        en = self.read("charts.md")
+        self.assertIn("Both `console.publicURL` and `console.s3PublicURL` are required whenever", en)
+        self.assertIn("browser-direct S3/STS origin", en)
+        self.assertIn("OIDC transactions and node-local management tasks", en)
+        self.assertNotIn("Console sessions and tasks are node-local", en)
+        zh = self.read("zh-cn-charts.md")
+        self.assertIn("`console.publicURL` 与 `console.s3PublicURL`", zh)
+        self.assertIn("启用 Console 时必须", zh)
+        self.assertIn("浏览器直连的 S3/STS 源", zh)
+        self.assertIn("OIDC 事务与节点本地管理任务", zh)
+        self.assertNotIn("Console 会话与任务属于节点本地状态", zh)
+
+    def test_direct_tls_console_example_has_matching_certificate_sans_bilingual(self):
+        for page, heading in (
+            ("charts.md", "### Direct TLS with stable browser origins"),
+            ("zh-cn-charts.md", "### 使用稳定浏览器源的直连 TLS"),
+        ):
+            with self.subTest(page=page):
+                section = self.read(page).split(heading, 1)[1]
+                block = re.search(r"^```yaml\n(.*?)^```", section, re.MULTILINE | re.DOTALL)
+                self.assertIsNotNone(block)
+                values = yaml.safe_load(block.group(1))
+                console = values["console"]
+                self.assertTrue(console["enabled"])
+                self.assertIn("existingSecret", values["auth"])
+                dns_names = values["tls"]["certManager"]["certificate"]["dnsNames"]
+                for key in ("publicURL", "s3PublicURL"):
+                    self.assertIn(urlsplit(console[key]).hostname, dns_names)
+                self.assertTrue(values["tls"]["enabled"])
+                self.assertTrue(values["tls"]["certManager"]["enabled"])
+                self.assertEqual(values["tls"]["certManager"]["mode"], "selfSigned")
+
+    def test_console_bootstrap_fallback_and_bcl_429_match_implementation(self):
+        en = self.read("dashboard.md")
+        zh = self.read("zh-cn-dashboard.md")
+        self.assertIn("Only a missing, malformed, non-integer, or out-of-range session duration falls back to 3600 seconds", en)
+        self.assertIn("`429 Too Many Requests` with `Retry-After: 1`", en)
+        self.assertIn("仅当会话有效期", zh)
+        self.assertIn("`429 Too Many Requests`", zh)
+
+    def test_release_pages_include_publish_step_without_removed_acceptance_protocol(self):
+        for page in ("release-promotion.md", "zh-cn-release-promotion.md", "releasing.md", "zh-cn-releasing.md"):
+            text = self.read(page)
+            with self.subTest(page=page):
+                self.assertIn("publish-release.yml", text)
+                self.assertIn("Publish verified draft release", text)
+                for stale in ("attestation", "official acceptance JSON", "官方验收 JSON", "acceptance_run_id", "attestation_sha256", "codeql.yml"):
+                    self.assertNotIn(stale, text)
+        self.assertIn("lint.yml", self.read("releasing.md"))
+        self.assertIn("lint.yml", self.read("zh-cn-releasing.md"))
+
+    def test_compression_env_and_cors_limits_match_server(self):
+        for page in ("compression.md", "zh-cn-compression.md"):
+            text = self.read(page)
+            self.assertIn('export OPENSTOR_COMPRESS_ENABLE="on"', text)
+            self.assertNotIn('export OPENSTOR_COMPRESS="on"', text)
+        for page in ("limits.md", "zh-cn-openstor-limits.md"):
+            text = self.read(page)
+            self.assertIn("internal/s3api/fiber_app.go", text)
+        for p in (ROOT / "content/topics").glob("*.md"):
+            t = p.read_text(encoding="utf-8")
+            self.assertNotIn("cors_allow_origin", t, p.name)
+            self.assertNotIn("OPENSTOR_API_CORS_ALLOW_ORIGIN", t, p.name)
+
+    def test_console_requires_an_immutable_asset_tag_without_a_runtime_gate(self):
+        en = re.sub(r"\s+", " ", self.read("release-promotion.md"))
+        self.assertIn("Console requires an immutable source/static-asset tag", en)
+        self.assertIn("no runtime image or deployment", en)
+        self.assertNotIn("does not need its own release tag", en)
+        zh = self.read("zh-cn-release-promotion.md")
+        self.assertIn("Console 需要不可变的源码/静态资源标签", zh)
+        self.assertIn("没有运行时镜像或部署", zh)
+        self.assertNotIn("不需要独立发布标签", zh)
+
+    def test_no_removed_acme_chart_configuration_remains(self):
+        roots = [ROOT / "content", ROOT / "static", ROOT / "templates", ROOT / "_data"]
+        forbidden = (
+            "`acme`",
+            "tls.certManager.acme",
+            "certManager.acme",
+            "mode: acme",
+            "mode=acme",
+            "OPENSTOR_ACME_",
+        )
+        for root in roots:
+            for path in root.rglob("*"):
+                if not path.is_file() or path.suffix.lower() in (".png", ".jpg", ".svg", ".woff2"):
+                    continue
+                text = path.read_text(encoding="utf-8", errors="ignore")
+                for needle in forbidden:
+                    with self.subTest(path=str(path.relative_to(ROOT)), needle=needle):
+                        self.assertNotIn(needle, text)
+
+
+class CLIEndpointCAGuidanceTests(unittest.TestCase):
+    def read(self, name):
+        return (ROOT / "content/topics" / name).read_text(encoding="utf-8")
+
+    def test_cli_symmetric_ca_contract_bilingual(self):
+        shared = [
+            "--ca", "caFile", "OPENSTOR_CLI_CA", "OPENSTOR_CLI_CA_<alias>",
+            "--admin-ca", "adminCAFile", "OPENSTOR_CLI_ADMIN_CA",
+            "OPENSTOR_CLI_ADMIN_CA_<alias>", "Root CAs", "Transport",
+            "alias set", "Console",
+        ]
+        en = self.read("cli-sdk.md")
+        zh = self.read("zh-cn-cli-sdk.md")
+        for page, text in (("cli-sdk.md", en), ("zh-cn-cli-sdk.md", zh)):
+            for needle in shared:
+                with self.subTest(page=page, needle=needle):
+                    self.assertIn(needle, text)
+        for needle in (
+            "command flag → alias environment variable → global environment variable → alias configuration → CLI global Root CAs",
+            "replaces the CLI global `CAs/` pool only for its endpoint while still retaining OS system roots",
+            "never implicitly inherit",
+            "fails closed", "lower-priority", "CA fingerprint", "cache keys",
+            "incompatible caller-supplied `Transport`", "stable absolute paths",
+            "When `--api` is omitted", "signature auto-probing",
+            "`--admin-ca` is validated locally as readable PEM without probing the Admin endpoint",
+            "working directory",
+            "CLI-only client", "adds no Console pages",
+        ):
+            with self.subTest(page="cli-sdk.md", needle=needle):
+                self.assertIn(needle, en)
+        for needle in (
+            "命令行参数 → 别名环境变量 → 全局环境变量 → 别名配置 → CLI 全局 Root CAs",
+            "只替换对应端点的 CLI 全局 `CAs/` 证书池，同时保留操作系统根证书",
+            "绝不隐式继承", "故障关闭",
+            "更低优先级", "CA 指纹", "缓存键", "不兼容", "稳定的绝对路径",
+            "省略 `--api` 时", "签名自动探测",
+            "`--admin-ca` 仅在本地校验为可读 PEM，不会探测 Admin 端点",
+            "工作目录", "纯命令行客户端", "不添加 Console 页面",
+        ):
+            with self.subTest(page="zh-cn-cli-sdk.md", needle=needle):
+                self.assertIn(needle, zh)
+
+    def test_admin_tls_and_endpoint_pages_reference_symmetric_ca_guidance(self):
+        pages = [
+            "admin.md", "zh-cn-admin.md", "multi-user.md", "zh-cn-multi-user.md",
+            "tls.md", "zh-cn-tls.md", "docker.md", "zh-cn-docker.md",
+            "sts-web-identity.md", "zh-cn-sts-web-identity.md",
+            "sts-keycloak.md", "zh-cn-sts-keycloak.md",
+        ]
+        for page in pages:
+            text = self.read(page)
+            for needle in ("--ca", "caFile", "--admin-ca", "adminCAFile", "#cli-endpoint-ca"):
+                with self.subTest(page=page, needle=needle):
+                    self.assertIn(needle, text)
+
+    def test_admin_and_multi_user_require_management_listener_and_admin_url(self):
+        for page in ("admin.md", "zh-cn-admin.md", "multi-user.md", "zh-cn-multi-user.md"):
+            text = self.read(page)
+            with self.subTest(page=page):
+                self.assertIn("--admin-url http://localhost:9001", text)
+                self.assertIn('openstor server --address "127.0.0.1:9000" --console-address "127.0.0.1:9001" /data', text)
+                self.assertIn("--console-address", text)
+                self.assertNotIn("single-port deployment", text)
+                self.assertNotIn("single listener on port 9000", text)
+                self.assertNotIn("为单端口部署", text)
+                self.assertNotIn("监听在 9000 端口的单监听器", text)
+
+    def test_server_release_docs_use_openstor_stable_promotion_lock(self):
+        for page in (
+            "releasing.md", "zh-cn-releasing.md",
+            "release-promotion.md", "zh-cn-release-promotion.md",
+        ):
+            text = self.read(page)
+            with self.subTest(page=page):
+                self.assertIn("openstor-stable-promotion", text)
+                self.assertNotIn("openstor-cli-stable-promotion", text)
+
+    def test_console_docs_do_not_claim_event_hold_ui_or_typed_error_mapping(self):
+        for page in (
+            "dashboard.md", "zh-cn-dashboard.md",
+            "limits.md", "zh-cn-openstor-limits.md",
+            "cli-sdk.md", "zh-cn-cli-sdk.md",
+            "s3-api-compatibility.md", "zh-cn-s3-api-compatibility.md",
+        ):
+            text = self.read(page)
+            with self.subTest(page=page):
+                self.assertNotIn("OpenStor event hold where the S3 protocol supports it", text)
+                self.assertNotIn("在 S3 协议支持范围内的 OpenStor event hold", text)
+                self.assertNotIn("maps Object Lock/event-hold", text)
+                self.assertNotIn("return user-readable typed errors for event", text)
+                self.assertNotIn("返回类型化的用户可读错误", text)
+
+    def test_cli_ca_docs_do_not_add_console_functionality(self):
+        for page in ("cli-sdk.md", "zh-cn-cli-sdk.md"):
+            text = self.read(page)
+            self.assertIn("Console", text)
+            self.assertNotIn("openstor-cli admin console", text)
 
 
 if __name__ == "__main__":

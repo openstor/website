@@ -26,15 +26,15 @@ badges = [
 
 [extra.quickstart]
 eyebrow = "Full-stack quickstart"
-title = "Start OpenStor + Dashboard with Docker Compose"
+title = "Start OpenStor with the embedded Console using Docker Compose"
 note = "Local development only: download compose.full.yaml, .env.example, and the init scripts from the quickstart, replace the secret placeholders, and trust the generated development CA. Published ports bind to 127.0.0.1 only."
 command = '''cp .env.example .env  # set strong secrets in .env
 docker compose -f compose.full.yaml up -d
 docker compose -f compose.full.yaml cp certs-init:/certs/ca.crt ./openstor-local-ca.crt'''
-endpoint_note = "Open https://localhost:9443 after trusting the local CA · S3 https://localhost:9444 · Admin https://localhost:9445"
-link_text = "Full-stack quickstart"
+endpoint_note = "Open https://localhost:9445/openstor/console/ after trusting the local CA · S3 https://localhost:9444 · Admin https://localhost:9445"
+link_text = "Server + Console quickstart"
 link_url = "/topics/quickstart/"
-dashboard_link_text = "Dashboard guide"
+dashboard_link_text = "Console guide"
 dashboard_link_url = "/topics/dashboard/"
 
 [extra.release]
@@ -182,14 +182,14 @@ button_text = "CLI & SDK"
 button_url = "/topics/cli-sdk/"
 
 [[extra.documentation_cards]]
-title = "OpenStor Dashboard"
-description = "Run the standalone browser management application over HTTPS with native IAM or OIDC login, explicit flags, and read-only defaults."
-button_text = "Dashboard guide"
+title = "OpenStor Console"
+description = "Use the embedded browser Console served by the single OpenStor server management listener, with browser-direct STS, OIDC PKCE, exact-origin CORS, and bounded sessions."
+button_text = "Console guide"
 button_url = "/topics/dashboard/"
 
 [extra.cta]
 title = "Ready to run OpenStor?"
-description = "Start locally with the full-stack Docker Compose quickstart, then explore the documentation and source on GitHub."
+description = "Start locally with the server + embedded Console Docker Compose quickstart, then explore the documentation and source on GitHub."
 primary_text = "Get Started"
 primary_url = "/topics/quickstart/"
 secondary_text = "View on GitHub"

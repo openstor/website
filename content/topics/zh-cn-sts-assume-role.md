@@ -27,7 +27,7 @@ description = "返回一组可用于访问 OpenStor 资源的临时安全凭据�
 - 能够可靠地使用各 SDK 提供的 S3 分段上传 API 功能，而无需为分段上传 API 中的每个 URL 手动生成预签名。自行实现客户端 SDK 中已内置的各类容错场景非常繁琐，且通用客户端 SDK 不支持配合预签名 URL 进行分段上传。
 - 能够便捷地获取用于向某个前缀上传的临时凭据，使客户端可以使用该会话上传整个文件夹。服务端应用无需为每个文件单独生成并提供预签名 URL，客户端持有会话后即可自行完成上传。
 
-该 API 返回的临时安全凭据由访问密钥（access key）、秘密密钥（secret key）和安全令牌（security token）组成。应用程序可以使用这些临时凭据对 OpenStor API 操作调用进行签名。应用于这些临时凭据的策略继承自所使用的 OpenStor 用户凭据。默认情况下，由 AssumeRole 创建的临时安全凭据有效期为 1 小时；您也可以使用可选参数 `DurationSeconds` 指定凭据的有效期，取值范围为 900 秒（15 分钟）至最长会话时长 7 天。
+该 API 返回的临时安全凭据由访问密钥（access key）、秘密密钥（secret key）和安全令牌（security token）组成。应用程序可以使用这些临时凭据对 OpenStor API 操作调用进行签名。应用于这些临时凭据的策略继承自所使用的 OpenStor 用户凭据，可选的内联会话策略会通过交集进一步限制结果。默认情况下，AssumeRole 创建的临时安全凭据有效期为 3600 秒。可使用可选参数 `DurationSeconds` 请求 900 秒（15 分钟）至 43200 秒（12 小时）的有效期；超出范围的值会以类型化错误拒绝，绝不会被隐式截断。root 与原生 IAM 调用方使用同一有效期规则；root 派生的所有者会话还会执行显式所有者能力与内联策略求交。临时凭据与服务账号凭据不能继续签发临时凭据。
 
 ## API 请求参数 {#api-request-parameters}
 ### Version {#version}
@@ -42,12 +42,12 @@ description = "返回一组可用于访问 OpenStor 资源的临时安全凭据�
 指示 STS API 的授权信息。如果您熟悉 AWS Signature V4 Authorization 请求头，此 STS API 支持[此处](https://docs.aws.amazon.com/general/latest/gr/signature-version-4.html)所述的 Signature V4 授权方式。
 
 ### DurationSeconds {#durationseconds}
-有效期时长（单位：秒）。取值范围为 900 秒（15 分钟）至 7 天。如果该值高于此上限，操作将会失败。默认值为 3600 秒。
+有效期时长（单位：秒）。取值范围为 900 秒（15 分钟）至 43200 秒（12 小时）。超出范围的值会以类型化错误失败；不存在隐式截断，也不提供通用七天例外。默认值为 3600 秒。
 
 | 参数       | 值                             |
 | :--        | :--                            |
 | *类型*     | *Integer*                      |
-| *有效范围* | *最小值 900，最大值 604800。*  |
+| *有效范围* | *最小值 900，最大值 43200。*  |
 | *是否必需* | *否*                           |
 
 ### Policy {#policy}

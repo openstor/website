@@ -75,20 +75,21 @@ matrix, streaming behavior, multipart VersionId, GetPart, and conditional
 operations. Disabling client checksums is **diagnostic only** and is never
 required configuration.
 
-### Dashboard limits are separate
+### Embedded Console limits
 
-Browser uploads are handled by the standalone [OpenStor Dashboard](/topics/dashboard/)
-in the [openstor/dashboard](https://github.com/openstor/dashboard) repository,
-which has independent limits and a multipart transfer implementation. The
-Dashboard browser upload defaults to **1 GiB** (`--max-upload-size`), is
-configurable up to **5 GiB**, and uses bounded 16 MiB parts. Its storage-client
-upload path has a **5 GiB** ceiling and its **rename**/copy path has a **5 GiB**
-hard ceiling. ZIP archives default to at most **5 GiB** (`--max-archive-size`)
-and up to 1,000 objects. These limits also depend on the selected OpenStor
-Dashboard version, browser, proxy and backend configuration; the server's
-50 TB/5 TiB S3 ceilings are not browser-upload guarantees. Use a
-multipart-capable S3 client for transfers beyond the Dashboard's configured
-limit.
+Browser uploads and downloads are handled by the embedded static
+[OpenStor Console](/topics/dashboard/) served by the optional `--console-address`
+management listener. The Console uses the browser S3 SDK directly with short-lived
+STS credentials and SigV4; it has no separate backend service, standalone image,
+or independent upload-limit configuration. Browser transfers and ZIP downloads
+are therefore bounded by the server's S3 request limits above, browser memory and
+preview limits, the reverse proxy, and the configured session lifetime or
+active-session cap. The server's **50 TB** logical object ceiling and **5 TiB**
+single-PUT ceiling are not browser-upload guarantees; use a multipart-capable S3
+client for large transfers. Retained Console pages include standard S3
+Object Lock (retention and legal hold) and lifecycle settings; OpenStor
+event hold, replication, and ILM remain managed with the OpenStor CLI, Admin
+API, or S3 APIs rather than a Console page.
 
 ## Conditional object writes
 
@@ -96,6 +97,23 @@ Conditional writes apply to ordinary `PutObject` and `CompleteMultipartUpload`.
 The destination check and final commit share the destination write lock. Read
 the capabilities advertised by the running server; source support does not mean
 an older release includes it.
+
+In the browser Console, copy, move, and rename refuse a destination that is
+already present when verified. Where atomic conditional writes are supported
+the Console uses `If-None-Match: *` so the server enforces create-only
+atomically. On topologies without atomic conditional writes (Distributed
+Erasure and multiple server pools) the Console performs a best-effort absence
+pre-check (`ListObjectsV2` for ordinary keys, `HeadObject` for keys starting
+with `/`) and then sends non-conditional requests, so a concurrent external
+writer can still race between the pre-check and the copy. The pre-check requires
+destination `s3:ListBucket`; `403 AccessDenied` is never treated as proof of
+absence. Without it the Console returns an explicit error and copies or deletes
+nothing. Where atomic
+conditional writes are supported, source deletion on move and rename uses
+`If-Match`; if the server declines conditional source deletion with `501` (for
+example on replication-configured buckets), the Console keeps the source, never
+falls back to an unconditional source delete, and reports the copied destination
+as partial (`copied: true` in the transfer UI) rather than success.
 
 | Condition | Meaning | Capability response header | Supported storage |
 | --- | --- | --- | --- |
@@ -252,11 +270,15 @@ before retrying. See the [conditional deletion implementation](https://github.co
   a dummy owner `FULL_CONTROL` ACL. They do not implement AWS ACL grants; use
   [IAM and bucket policies](/topics/multi-user/) for authorization. See
   [ACL handlers](https://github.com/openstor/openstor/blob/main/internal/s3api/acl-handlers.go).
-- **Per-bucket CORS configuration:** not implemented. The compatibility GET
-  returns `NoSuchCORSConfiguration`; cross-origin access is governed by server
-  configuration `api cors_allow_origin` or `OPENSTOR_API_CORS_ALLOW_ORIGIN`
-  (default `*`). See [configuration](/topics/config/),
-  [CORS middleware](https://github.com/openstor/openstor/blob/main/internal/server/fiber_router.go) and API configuration.
+- **Per-bucket CORS configuration:** not implemented; the compatibility GET
+  returns `NoSuchCORSConfiguration`. Browser S3/STS cross-origin requests from the
+  embedded Console are served only for the exact Console public origin (derived
+  from `OPENSTOR_CONSOLE_PUBLIC_URL` or `--console-address`). There is no
+  server-level origin allowlist or wildcard `*` CORS mode, and per-bucket CORS XML
+  does not override this. Non-browser S3 clients are not subject to browser CORS
+  preflights. See the
+  [CORS middleware](https://github.com/openstor/openstor/blob/main/internal/s3api/fiber_app.go)
+  and the [Console guide](/topics/dashboard/).
 - **BucketWebsite, BucketAnalytics, BucketMetrics, BucketLogging and
   BucketRequestPayment:** full AWS behavior is not implemented. Some routes
   return compatibility responses, which do not establish feature support. Use

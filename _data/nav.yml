@@ -36,8 +36,8 @@ sections:
   - id: get-started
     title_en: Get started
     title_zh: 入门
-    summary_en: "Start the full-stack OpenStor server and Dashboard with Docker Compose, configure environment variables and TLS certificates, and connect CLI or S3 clients."
-    summary_zh: "使用 Docker Compose 启动 OpenStor 服务端与 Dashboard 全栈服务，配置环境变量与 TLS 证书，并连接 CLI 或 S3 客户端。"
+    summary_en: "Start the OpenStor server with the embedded Console using Docker Compose, configure environment variables and TLS certificates, and connect CLI or S3 clients."
+    summary_zh: "使用 Docker Compose 启动带内嵌 Console 的 OpenStor 服务端，配置环境变量与 TLS 证书，并连接 CLI 或 S3 客户端。"
     landing_en: "quickstart"
     landing_zh: "zh-cn-quickstart"
     topics:
