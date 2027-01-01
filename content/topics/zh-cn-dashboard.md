@@ -152,7 +152,7 @@ Console 源自 `rustfs/console` `v0.1.52` 提交 `dea797f2e4e38a1295a9612aef96d7
 - 原生 root/IAM/OIDC 登录、有界会话生命周期与注销。
 - 存储桶与对象浏览、上传/下载、分片上传、复制/重命名/删除与版本历史。
 - IAM 用户、用户组、策略、绑定与服务账号。
-- 存储桶策略、版本控制、生命周期（lifecycle）与标准 S3 Object Lock（Governance/Compliance 保留与 Legal Hold）。
+- 存储桶策略、版本控制、生命周期（lifecycle）与标准 S3 Object Lock（Governance/Compliance 保留与 Legal Hold）。要管理生命周期规则，请从侧栏进入 **Lifecycle**，再选择存储桶。对象锁定在存储桶设置中单独配置。
 - OpenStor API 支持的预签名共享、ZIP/下载、设置与诊断。
 
 移除的功能与界面包括 license/企业功能、外部 KMS/KES/SSE、站点复制/联邦、向量/表目录、RustFS 专有存储池操作、迁移工作流、Admin V4/V5 运行时或能力调用以及不受支持的响应模式。复制（replication）、ILM 与 OpenStor event hold 继续由 OpenStor CLI、Admin API 或 S3 API 管理，而不是 Console 页面。Console 直接展示服务端 S3/Admin 错误响应。

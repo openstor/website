@@ -152,7 +152,7 @@ Retained features include:
 - Native root/IAM/OIDC login, bounded session lifecycle, and logout.
 - Bucket and object browsing, upload/download, multipart upload, copy/rename/delete, and version history.
 - IAM users, groups, policies, bindings, and service accounts.
-- Bucket policy, versioning, lifecycle, and standard S3 Object Lock (Governance/Compliance retention and Legal Hold).
+- Bucket policy, versioning, lifecycle, and standard S3 Object Lock (Governance/Compliance retention and Legal Hold). To manage rules, select **Lifecycle** in the sidebar, then select a bucket. Object Lock is configured separately in the bucket settings.
 - Presigned sharing, ZIP/download, settings, and diagnostics supported by the OpenStor APIs.
 
 Removed features and surfaces include license/enterprise pages, external KMS/KES/SSE, site replication/federation, vectors/table catalog, RustFS-only pool operations, migration workflows, Admin V4/V5 runtime or capability calls, and unsupported response schemas. Replication, ILM, and OpenStor event hold remain managed through the OpenStor CLI, Admin API, or S3 APIs rather than a Console page. The Console surfaces server S3/Admin error responses directly.
