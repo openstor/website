@@ -10,7 +10,7 @@ OpenStor Console 是 OpenStor 的内嵌浏览器管理前端。它是一个纯 N
 OpenStor 只发布一个应用、一个服务端二进制和一个服务端镜像：
 
 - `--address`（默认 `:9000`）仅提供 S3、STS、节点间 RPC、健康检查和指标。它绝不提供 Admin API 或 Console 路由。
-- `--console-address` 为可选项。设置后会启动一个原生管理监听器，提供 `/openstor/admin/v3/*`、`/openstor/console/` 下的内嵌 Console 静态资源与 SPA 路由、`/openstor/console/api/oidc/*` 下的 OIDC 浏览器路由（`authorize/{provider}`、`callback` 与 `backchannel-logout/{provider}`）、所需的管理健康行为，以及公开运行时引导文档 `GET /openstor/console/runtime-config.json`。
+- `--console-address` 为可选项。设置后会启动一个原生管理监听器，提供 `/openstor/admin/v3/*`、`/openstor/console/` 下的内嵌 Console 静态资源与 SPA 路由、`/openstor/console/api/oidc/*` 下的 OIDC 浏览器路由（`authorize/{provider}`、`callback` 与 `backchannel-logout/{provider}`）、所需的管理健康行为，以及公开运行时引导文档 `GET /openstor/console/runtime-config.json`。在该监听器上，`GET /` 与 `HEAD /` 会重定向到 `/openstor/console/`；其他未知路径返回未找到。
 - `--console-certs-dir` 可选地为管理监听器提供独立 TLS 密钥/证书目录。它要求同时设置 `--console-address`；省略时管理监听器使用 `--certs-dir` 或监听器配置的 TLS 行为。
 - 管理监听器端口必须不同于 `--address`。未设置 `--console-address` 时，不存在管理监听器、Admin API 或内嵌 Console，也没有单端口 Admin 回退路径。
 - 旧 Admin 监听器参数不再接受，也不提供兼容路由或别名。
